@@ -8,18 +8,16 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-- **Session 1.1 code is done and committed locally. To finish it, please (all free, no card):**
-  1. GitHub: create an empty **private** repo `deal-analyst` (no README/licence), then send Claude Code its URL — it will add the remote and push. (`gh` CLI is not installed; pushing over HTTPS will use Git Credential Manager's browser login.)
-  2. Get keys (PLAN.md section 13 steps 2–6): Google AI Studio, Groq, Tavily, Firecrawl, Supabase (URL, anon key, service_role key; enable the `vector` extension). In AI Studio, note which Flash / Flash-Lite models show as free and put their ids in `GEMINI_MODEL` / `GEMINI_LITE_MODEL`.
-  3. Copy `.env.example` to `.env.local` in the project folder and paste the values. Leave `DEMO_USER_*` empty for now (created in session 2.1).
-  4. After the push: Vercel → Add New → Project → import `deal-analyst` → paste the same env vars → Deploy. Then Supabase → Authentication → URL configuration: Site URL = the Vercel URL, add `https://<project>.vercel.app/**` to redirect URLs.
-  5. Tell Claude Code "keys are in" — it will run `pnpm test:live`, check `<vercel-url>/api/health`, and mark 1.1 ✅.
+- **Session 1.1: keys + GitHub done, all services pass live. Last step — deploy:**
+  1. Vercel → Add New → Project → import `anushree196/deal-analyst` → Environment Variables: paste **every line of `.env.local`** (it now includes `GEMINI_FALLBACK_MODEL`; model names were updated to `gemini-3-flash-preview` / `gemini-3.5-flash-lite`) → Deploy.
+  2. Supabase → Authentication → URL configuration: Site URL = the Vercel URL; add `https://<project>.vercel.app/**` to redirect URLs.
+  3. Send Claude Code the Vercel URL — it checks `<url>/api/health` and marks 1.1 ✅.
 
 ## Status
 
 | Day | Session | Status | Notes |
 |---|---|---|---|
-| 1 | 1.1 Accounts, scaffold, first deploy | 🟡 | code done; waiting on 👤 keys, repo, Vercel |
+| 1 | 1.1 Accounts, scaffold, first deploy | 🟡 | live checks pass locally; waiting on 👤 Vercel deploy |
 | 1 | 1.2 Schema, RLS, hybrid search + rerank | ⬜ | needs 👤 CLI login |
 | 1 | 1.3 Deck ingest + demo data | ⬜ | |
 | 1 | 1.4 Structured extraction + Numbers tab | ⬜ | |
@@ -40,7 +38,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
 **Next session:** finish 1.1 (live checks), then 1.2
 
-**Links:** Live URL: _(fill in)_ · GitHub: _(fill in)_ · Supabase project: _(fill in, no keys)_
+**Links:** Live URL: _(fill in)_ · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project: _(fill in, no keys)_
 
 ## Decisions made during the build
 
@@ -52,6 +50,8 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - Gemini structured output uses `responseJsonSchema`; tools use `parametersJsonSchema`. Gemini's own turn is replayed raw so thought signatures survive tool loops.
 - Fallback Gemini → Groq happens on 429/5xx after retries, text-only requests only (Groq can't read PDFs). A server asking to wait > 30 s (daily quota) skips retries and falls back immediately.
 - `/api/health` uses metadata endpoints (Gemini/Groq model lookup, Tavily `/usage`, Supabase auth health + REST root) so it spends no generation quota or search credits. Firecrawl is optional (doesn't fail health).
+- `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
+- Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
 - shadcn's registry wired `lib/utils.ts` to an unfamiliar npm package `cn`; replaced with standard `clsx` + `tailwind-merge`.
 
 ## Known issues / gotchas
@@ -61,6 +61,7 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - FREE ONLY: Gemini free tier (limits per project, see AI Studio), Groq free (~1,000 req/day per model), Tavily 1,000 credits/month, Firecrawl 1,000 credits/month.
 - Gemini free-tier inputs may be used by Google: demo/public data only; privacy notice on upload.
 - Record actual free limits seen in AI Studio/Groq console here once known.
+- **Gemini models (2026-12-03, this key):** `gemini-2.5-flash` / `-lite` → 404 "no longer available to new users" (model lookup still lists them!). `gemini-3.5/3.6/3.7/3.8-flash` → repeated 503 "high demand". Working: `gemini-3-flash-preview` (main), `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Retry 3.8-flash later and switch `GEMINI_MODEL` if it's stable. Embeddings `gemini-embedding-001` @768 OK.
 - Local machine: system `node` is v16 (too old for Next 15). Node 20.19.3 is in nvm (`%APPDATA%\nvm\v20.19.3`) and pnpm 9.15.9 is in `~/.local/pnpm`; see CLAUDE.md for the PATH line. `corepack enable` fails (no write access to the nvm folder). Running `nvm use 20.19.3` in an admin terminal would make Node 20 the default.
 - `tests/live.test.ts` loads `.env.local` via `@next/env`; run with `pnpm test:live` (Vitest mode `live` sets LIVE=1).
 
@@ -71,7 +72,8 @@ _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 ## Session log
 
 ### Session 1.1 — Accounts, scaffold, first deploy — 2026-12-03, ~1 h
-- Status: 🟡 code done; blocked on 👤 accounts/keys/GitHub repo/Vercel (see top).
+- Status: 🟡 keys in, pushed to GitHub, `pnpm test:live` 3/3 green (all 5 services); waiting on 👤 Vercel deploy.
+- Fixed during live run: Groq health URL encoded the `/` in the model id; live test now loads `.env.local` with `process.loadEnvFile` (Next skips it when NODE_ENV=test); missing-key errors no longer reported as "network error".
 - Changed: Next.js scaffold, shadcn (button/card/badge), Vitest, `CLAUDE.md`, `.env.example`, `lib/env.ts`, `lib/limiter.ts` (token bucket, retry/backoff, Retry-After parsing), `lib/llm.ts` (`generate`, `generateJSON` with Zod validation + one repair, `withTools` ≤4 rounds, `embed`), `lib/providers/{gemini,groq,claude}.ts`, `lib/health.ts`, `/api/health`, landing page, LICENSE, README stub.
 - Verified: `pnpm test` 27 passed (3 live skipped); `pnpm typecheck`, `pnpm lint`, `pnpm build` clean. Not yet verified live: no keys yet.
 - Next: once keys are in, `pnpm test:live` + deployed `/api/health` → mark 1.1 ✅, then session 1.2 (needs `npx supabase login`).
