@@ -1,10 +1,12 @@
 import { vi } from "vitest";
 import { clock, resetLimiter } from "@/lib/limiter";
+import { resetGeminiHealthCache } from "@/lib/providers/gemini";
 
 export const TEST_ENV = {
   GEMINI_API_KEY: "g-key",
   GEMINI_MODEL: "gemini-test-flash",
   GEMINI_LITE_MODEL: "gemini-test-lite",
+  GEMINI_FALLBACK_MODEL: "",
   GEMINI_EMBED_MODEL: "gemini-embedding-test",
   EMBED_DIM: "4",
   GROQ_API_KEY: "q-key",
@@ -21,6 +23,7 @@ export const TEST_ENV = {
 export function setupEnv() {
   for (const [k, v] of Object.entries(TEST_ENV)) vi.stubEnv(k, v);
   resetLimiter();
+  resetGeminiHealthCache();
   const sleeps: number[] = [];
   clock.sleep = async (ms: number) => {
     sleeps.push(ms);

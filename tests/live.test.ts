@@ -1,9 +1,10 @@
 // Real-service checks. Run with `pnpm test:live` after filling in .env.local.
-import { loadEnvConfig } from "@next/env";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const LIVE = process.env.LIVE === "1";
-if (LIVE) loadEnvConfig(process.cwd());
+// Next skips .env.local when NODE_ENV=test, so load it directly.
+if (LIVE && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 describe.skipIf(!LIVE)("live services", () => {
   it("health checks pass", async () => {

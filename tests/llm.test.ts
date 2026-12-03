@@ -40,6 +40,17 @@ describe("generate", () => {
     expect((calls.at(-1)!.body as { model: string }).model).toBe("openai/gpt-oss-120b");
   });
 
+  it("tries GEMINI_FALLBACK_MODEL before Groq, even for PDFs", async () => {
+    vi.stubEnv("GEMINI_FALLBACK_MODEL", "gemini-test-alt");
+    const { calls } = mockFetch([
+      ["gemini-test-flash", () => json({ error: { message: "high demand" } }, 503)],
+      ["gemini-test-alt", () => json(geminiText("from alt"))],
+    ]);
+    const res = await generate({ prompt: [{ inline: { mimeType: "application/pdf", data: "AAA" } }] });
+    expect(res).toEqual({ text: "from alt", provider: "gemini", model: "gemini-test-alt" });
+    expect(calls.some((c) => c.url.includes("groq"))).toBe(false);
+  });
+
   it("does not fall back for file inputs (Groq can't read PDFs)", async () => {
     mockFetch([["generativelanguage", () => json({ error: { message: "quota" } }, 429)]]);
     await expect(generate({ prompt: [{ inline: { mimeType: "application/pdf", data: "AAA" } }] })).rejects.toThrow("Gemini 429");

@@ -103,10 +103,11 @@ export function parseGroqResponse(json: OResponse): ChatResponse {
 
 async function post(body: unknown): Promise<OResponse> {
   let res: Response;
+  const key = requireEnv("GROQ_API_KEY");
   try {
     res = await fetch(`${GROQ_BASE}/chat/completions`, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${requireEnv("GROQ_API_KEY")}` },
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify(body),
     });
   } catch (e) {
@@ -139,7 +140,7 @@ export const groq: Provider = {
 
 export async function groqHealth(): Promise<string> {
   const model = env("GROQ_MODEL");
-  const res = await fetch(`${GROQ_BASE}/models/${encodeURIComponent(model ?? "")}`, {
+  const res = await fetch(`${GROQ_BASE}/models/${model}`, {
     headers: { authorization: `Bearer ${requireEnv("GROQ_API_KEY")}` },
   });
   if (!res.ok) {

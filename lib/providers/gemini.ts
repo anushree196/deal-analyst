@@ -10,10 +10,11 @@ type GContent = { role: "user" | "model"; parts: GPart[] };
 
 async function call(path: string, body: unknown): Promise<unknown> {
   let res: Response;
+  const key = requireEnv("GEMINI_API_KEY");
   try {
     res = await fetch(`${GEMINI_BASE}/${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": requireEnv("GEMINI_API_KEY") },
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(body),
     });
   } catch (e) {
@@ -139,15 +140,34 @@ export const gemini: Provider = {
   },
 };
 
-/** Cheap check: does the key work and does the model exist? Uses no generation quota. */
-export async function geminiHealth(): Promise<string> {
-  const model = env("GEMINI_MODEL");
-  const res = await fetch(`${GEMINI_BASE}/models/${model}`, {
-    headers: { "x-goog-api-key": requireEnv("GEMINI_API_KEY") },
+// Model lookup can list models that new keys can't use, so health does a tiny real generation
+// on the main and lite models. Cached so a public /api/health can't burn quota.
+const HEALTH_TTL_MS = 10 * 60_000;
+const healthCache = new Map<string, { at: number; detail: string }>();
+
+async function probe(model: string): Promise<void> {
+  const res = await fetch(`${GEMINI_BASE}/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": requireEnv("GEMINI_API_KEY") },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply: ok" }] }], generationConfig: { maxOutputTokens: 16 } }),
   });
   if (!res.ok) {
     const j = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-    throw new Error(`${res.status} ${j.error?.message ?? res.statusText}`);
+    throw new Error(`${model}: ${res.status} ${j.error?.message ?? res.statusText}`);
   }
-  return `model ${model} available`;
+}
+
+export async function geminiHealth(): Promise<string> {
+  const models = [env("GEMINI_MODEL")!, env("GEMINI_LITE_MODEL")!];
+  const key = models.join(",");
+  const hit = healthCache.get(key);
+  if (hit && Date.now() - hit.at < HEALTH_TTL_MS) return hit.detail;
+  await Promise.all(models.map(probe));
+  const detail = `${models.join(" + ")} generating`;
+  healthCache.set(key, { at: Date.now(), detail });
+  return detail;
+}
+
+export function resetGeminiHealthCache() {
+  healthCache.clear();
 }

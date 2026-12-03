@@ -2,6 +2,7 @@
 // Every request goes through lib/limiter.ts. If Gemini stays rate-limited (or down) and the
 // request is text only, it falls back to Groq.
 import { z } from "zod";
+import { env } from "./env";
 import { LLMError, limited, type ProviderName } from "./limiter";
 import { gemini } from "./providers/gemini";
 import { groq } from "./providers/groq";
@@ -44,8 +45,17 @@ async function chat(
   const primary = PROVIDERS[opts.provider ?? "gemini"];
   const model = primary.model(opts.tier ?? "main");
   try {
-    const res = await limited(primary.name, () => primary.chat({ ...base, model }));
-    return { ...res, provider: primary.name, model };
+    try {
+      const res = await limited(primary.name, () => primary.chat({ ...base, model }));
+      return { ...res, provider: primary.name, model };
+    } catch (err) {
+      // Second Gemini model first: unlike Groq it can still read PDFs.
+      const alt = env("GEMINI_FALLBACK_MODEL");
+      if (primary.name !== "gemini" || !alt || alt === model || !(err instanceof LLMError) || !err.isRetryable) throw err;
+      console.warn(`[llm] ${model} failed (${err.status}); trying ${alt}`);
+      const res = await limited("gemini", () => gemini.chat({ ...base, model: alt }));
+      return { ...res, provider: "gemini", model: alt };
+    }
   } catch (err) {
     const canFallBack =
       opts.fallback !== false &&
