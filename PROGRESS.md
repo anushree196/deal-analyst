@@ -8,9 +8,7 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-- Check: Supabase → Authentication → URL configuration: Site URL = `https://firstread-deal-analyst.vercel.app`, redirect URLs include `https://firstread-deal-analyst.vercel.app/**` and `http://localhost:3000/**` (needed for magic links in 2.1).
-- **Vercel env vars (2 min):** Vercel → firstread-deal-analyst → Settings → Environment Variables: set `GEMINI_MODEL` = `gemini-3.5-flash` and `GEMINI_FALLBACK_MODEL` = `gemini-3.6-flash,gemini-3.5-flash-lite`, then Deployments → Redeploy. (The preview model allows only 20 free requests/day.)
-- **AI Studio check (optional, 2 min):** aistudio.google.com → Usage / Rate limits: note the requests-per-day for `gemini-3.5-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and tell Claude Code, so it can be recorded below.
+- Nothing pending. (Supabase URL configuration done; Vercel model env vars updated 2026-12-04.)
 - Supabase CLI is logged in and linked; migrations need your OK each time — the CLI asks before changing the hosted DB.
 
 ## Status
@@ -20,7 +18,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 1 | 1.1 Accounts, scaffold, first deploy | ✅ | live: /api/health all OK |
 | 1 | 1.2 Schema, RLS, hybrid search + rerank | ✅ | 4 migrations live; 15/15 live tests |
 | 1 | 1.3 Deck ingest + demo data | ✅ | synthetic deck → 12 slides, exact chart values, image slide read |
-| 1 | 1.4 Structured extraction + Numbers tab | ⬜ | |
+| 1 | 1.4 Structured extraction + Numbers tab | ✅ | 17 fields verified on demo deck; both conflicts flagged |
 | 1 | 1.5 Web research agents | ⬜ | |
 | 1 | 1.6 Claim checker + memo v1 + live deploy | ⬜ | |
 | 2 | 2.1 Auth & teams | ⬜ | |
@@ -36,7 +34,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 1.4
+**Next session:** 1.5
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -57,6 +55,10 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - **Ingest (1.3):** PDF → one Gemini call per 20 pages with the PDF inline (Files API above 15 MB), JSON validated by `lib/schemas/slides.ts`. `image_heavy` for PDFs is decided from the PDF content stream (page draws an image but has no `BT` text operator), not by the model — the model said "not image-heavy" for a rendered dashboard. PPTX is parsed locally with jszip + regex (text, notes, tables, native chart numbers; image-only slides get a "export as PDF" warning). DOCX bios not done yet (text/markdown only via `ingestTextDocument`).
 - Slide chunks embed `slideSearchText` (text + tables + chart values written out), section = slide title, metadata `{title, slide, image_heavy}`.
 - **Gemini model chain:** `GEMINI_FALLBACK_MODEL` is a comma list tried in order before Groq; a model that returns 429 with a long retry delay (daily quota) is skipped until then (in-memory, per instance). Health now spends ≤1 lite generation per hour per instance; main model gets a metadata lookup only.
+- **Extraction (1.4):** runs on stored slide text with the **lite** model (not the PDF). Gemini rejected the full keyed schema ("too many states"), so the model returns a compact list `fields: [{key, …}]` without per-property descriptions (guidance lives in the prompt) and `fromModel()` converts it. Keep model-facing schemas small. Grounding (`lib/grounding.ts`) is deterministic: normalised substring, else best token-window score; ≥0.9 verified, ≥0.6 partial, else look on other slides (wrong_slide) or not_found; also checks the value's digits appear in the quote. Bad grounding lowers confidence. Cross-slide conflicts (same field, different number) become claims for the checker. Edits live in `extractions.edited_json`; `effectiveFields()` merges them.
+- **Runner:** one `analysis_runs` row per stage; `advance()` claims the next pending row with a conditional update and runs exactly one stage; a "running" row older than 6 min becomes an error; `startRun(fromStage)` retries. Ingest skips decks already `ready`. Add later stages to `STAGES` in `lib/pipeline/runner.ts`.
+- **Temporary access (until 2.1):** `lib/access.ts` serves only `teams.is_demo` data via the service role; writes and re-runs need `ALLOW_DEMO_EDITS=1` (local only; the public site is read-only, verified 403). Session 2.1 must replace this with the user session + RLS.
+- Seed: `pnpm demo:seed [--force]` (tsx with `--conditions=react-server` so `server-only` imports resolve) creates team "Northbeam Seed" (is_demo), deal Loadstar Carbon, uploads the deck, runs the pipeline and rewrites `tests/fixtures/loadstar-slides.json`. Demo deal id `3412b776-261c-4c06-b025-c5d471b5d01b`.
 - Demo data: `data/demo/_facts.yaml` is the source of truth (fund, 12 past deals, deck incl. planted traps). `pnpm demo:data` (Gemini, skips existing files unless `--force`) and `pnpm demo:deck` (pdf-lib + sharp, deterministic). All files carry a SYNTHETIC banner.
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
@@ -70,6 +72,7 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - FREE ONLY: Gemini free tier (limits per project, see AI Studio), Groq free (~1,000 req/day per model), Tavily 1,000 credits/month, Firecrawl 1,000 credits/month.
 - Gemini free-tier inputs may be used by Google: demo/public data only; privacy notice on upload.
 - Record actual free limits seen in AI Studio/Groq console here once known.
+- **Free quotas (AI Studio, 2026-12-04): gemini-3.5-flash 20 RPD, gemini-3.6-flash 20 RPD, gemini-3.5-flash-lite 500 RPD.** Budget rule: Flash only for reading PDFs (vision) and writing the memo (~2 calls per deck, ~10 decks/day per Flash model); everything else on Flash-Lite or Groq. `tests/live/ingest.test.ts` spends 1 Flash call per run, so run it only when ingest changes; `tests/live/extract.test.ts` uses `tests/fixtures/loadstar-slides.json` + lite instead.
 - **Gemini free quota (2026-12-04):** `gemini-3-flash-preview` = **20 requests/day** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`); hit it during 1.3. Switched main to `gemini-3.5-flash` (stable). Quotas are per model per project, so the fallback chain spreads load. Avoid spending main-model calls in health checks or repeated live runs; run single live files while fixing.
 - **Gemini models (2026-12-03, this key):** `gemini-2.5-flash` / `-lite` → 404 "no longer available to new users" (model lookup still lists them!). `gemini-3.5/3.6/3.7/3.8-flash` → repeated 503 "high demand". Working: `gemini-3-flash-preview` (main), `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Retry 3.8-flash later and switch `GEMINI_MODEL` if it's stable. Embeddings `gemini-embedding-001` @768 OK.
 - Local machine: system `node` is v16 (too old for Next 15). Node 20.19.3 is in nvm (`%APPDATA%\nvm\v20.19.3`) and pnpm 9.15.9 is in `~/.local/pnpm`; see CLAUDE.md for the PATH line. `corepack enable` fails (no write access to the nvm folder). Running `nvm use 20.19.3` in an admin terminal would make Node 20 the default.
@@ -82,6 +85,12 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 1.4 — Extraction + Numbers tab + pipeline runner — 2026-12-04, ~1.5 h
+- Status: ✅
+- Changed: `lib/schemas/deal.ts`, `lib/numbers.ts`, `lib/grounding.ts`, `lib/prompts/extract.ts`, `lib/pipeline/extract.ts`, `lib/pipeline/runner.ts`, `lib/access.ts`, API `/api/deals/[id]/{advance,retry,numbers}`, pages `/deals` and `/deals/[id]` (tabs; Numbers + Claims filled), `components/{progress-steps,numbers-table}.tsx`, shadcn tabs/table/input, `scripts/seed-demo.ts`, `tests/fakedb.ts`, home page link.
+- Verified: `pnpm test` 80 passed; live `extract.test.ts` 9/9 (ARR $480k S6, round $750k S12, burn $45k S11, runway 14 S11, GM 78% S8, TAM $14B S5, all quotes verified; ARR + customers conflicts flagged; founded left null; injection not a claim). Misquote and wrong-slide flagging covered offline. Local UI: edit + undo work with the flag; 403 and no edit buttons without it.
+- Next: 1.5 web research with Tavily (+cache, Firecrawl fallback): ≥10 relevant pages for one public deck using ≤15 credits.
 
 ### Session 1.3 — Deck ingest + demo data — 2026-12-04, ~1.5 h
 - Status: ✅

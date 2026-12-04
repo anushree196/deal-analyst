@@ -11,7 +11,8 @@
     "test:live": "vitest run --mode live",
     "typecheck": "tsc --noEmit",
     "demo:deck": "tsx scripts/build-demo-deck.ts",
-    "demo:data": "tsx scripts/generate-demo-data.ts"
+    "demo:data": "tsx scripts/generate-demo-data.ts",
+    "demo:seed": "tsx --conditions=react-server scripts/seed-demo.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.58.0",
