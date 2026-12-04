@@ -38,37 +38,57 @@ export function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
   return s;
 }
 
+// Models that said their free quota is used up (429 with a long retry delay), and until when.
+// Skipping them saves a wasted request per call. Per server instance.
+const cooldown = new Map<string, number>();
+
+export function resetCooldowns() {
+  cooldown.clear();
+}
+
+function noteFailure(model: string, err: unknown) {
+  if (err instanceof LLMError && err.isRateLimit && (err.retryAfterMs ?? 0) > 30_000) {
+    cooldown.set(model, Date.now() + err.retryAfterMs!);
+  }
+}
+
+/** Gemini models to try in order: the tier's model, then GEMINI_FALLBACK_MODEL (comma-separated). */
+export function geminiChain(tier: "main" | "lite"): string[] {
+  const fallbacks = (env("GEMINI_FALLBACK_MODEL") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return [...new Set([gemini.model(tier), ...fallbacks])];
+}
+
 async function chat(
   base: Omit<ChatRequest, "model">,
   opts: Pick<CallOptions, "tier" | "provider" | "fallback">,
 ): Promise<ChatResponse & CallMeta> {
   const primary = PROVIDERS[opts.provider ?? "gemini"];
-  const model = primary.model(opts.tier ?? "main");
-  try {
+  const tier = opts.tier ?? "main";
+  const allowFallback = opts.fallback !== false;
+  // Other Gemini models come before Groq: unlike Groq they can still read PDFs.
+  const models = primary.name === "gemini" && allowFallback ? geminiChain(tier) : [primary.model(tier)];
+
+  let lastErr: unknown;
+  for (const model of models) {
+    if ((cooldown.get(model) ?? 0) > Date.now()) continue;
     try {
       const res = await limited(primary.name, () => primary.chat({ ...base, model }));
       return { ...res, provider: primary.name, model };
     } catch (err) {
-      // Second Gemini model first: unlike Groq it can still read PDFs.
-      const alt = env("GEMINI_FALLBACK_MODEL");
-      if (primary.name !== "gemini" || !alt || alt === model || !(err instanceof LLMError) || !err.isRetryable) throw err;
-      console.warn(`[llm] ${model} failed (${err.status}); trying ${alt}`);
-      const res = await limited("gemini", () => gemini.chat({ ...base, model: alt }));
-      return { ...res, provider: "gemini", model: alt };
+      noteFailure(model, err);
+      lastErr = err;
+      if (!(err instanceof LLMError) || !err.isRetryable) throw err;
+      console.warn(`[llm] ${model} failed (${err.status})`);
     }
-  } catch (err) {
-    const canFallBack =
-      opts.fallback !== false &&
-      primary.name === "gemini" &&
-      err instanceof LLMError &&
-      err.isRetryable &&
-      isTextOnly(base.messages);
-    if (!canFallBack) throw err;
-    const fbModel = groq.model(opts.tier ?? "main");
-    console.warn(`[llm] gemini failed (${(err as LLMError).status}); falling back to groq`);
+  }
+
+  if (allowFallback && primary.name === "gemini" && isTextOnly(base.messages)) {
+    const fbModel = groq.model(tier);
+    console.warn("[llm] falling back to groq");
     const res = await limited("groq", () => groq.chat({ ...base, model: fbModel }));
     return { ...res, provider: "groq", model: fbModel };
   }
+  throw lastErr ?? new LLMError("Every configured Gemini model is over its free daily quota; try again later", primary.name, 429);
 }
 
 export async function generate(opts: CallOptions): Promise<{ text: string } & CallMeta> {

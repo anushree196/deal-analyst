@@ -1,7 +1,10 @@
 import type { ProviderName } from "../limiter";
 
-/** A piece of user input: text, or a file (e.g. a PDF deck) as base64. */
-export type Part = { text: string } | { inline: { mimeType: string; data: string } };
+/** A piece of user input: text, a file as base64, or a file already uploaded to Gemini's Files API. */
+export type Part =
+  | { text: string }
+  | { inline: { mimeType: string; data: string } }
+  | { file: { mimeType: string; uri: string } };
 
 export interface ToolCall {
   id: string;
