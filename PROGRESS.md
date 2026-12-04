@@ -9,7 +9,9 @@
 _(Write exact asks here when blocked. Clear when done.)_
 
 - Check: Supabase → Authentication → URL configuration: Site URL = `https://firstread-deal-analyst.vercel.app`, redirect URLs include `https://firstread-deal-analyst.vercel.app/**` and `http://localhost:3000/**` (needed for magic links in 2.1).
-- Nothing else pending. (Supabase CLI is logged in and linked; migrations need your OK each time — the CLI asks before changing the hosted DB.)
+- **Vercel env vars (2 min):** Vercel → firstread-deal-analyst → Settings → Environment Variables: set `GEMINI_MODEL` = `gemini-3.5-flash` and `GEMINI_FALLBACK_MODEL` = `gemini-3.6-flash,gemini-3.5-flash-lite`, then Deployments → Redeploy. (The preview model allows only 20 free requests/day.)
+- **AI Studio check (optional, 2 min):** aistudio.google.com → Usage / Rate limits: note the requests-per-day for `gemini-3.5-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and tell Claude Code, so it can be recorded below.
+- Supabase CLI is logged in and linked; migrations need your OK each time — the CLI asks before changing the hosted DB.
 
 ## Status
 
@@ -17,7 +19,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 |---|---|---|---|
 | 1 | 1.1 Accounts, scaffold, first deploy | ✅ | live: /api/health all OK |
 | 1 | 1.2 Schema, RLS, hybrid search + rerank | ✅ | 4 migrations live; 15/15 live tests |
-| 1 | 1.3 Deck ingest + demo data | ⬜ | |
+| 1 | 1.3 Deck ingest + demo data | ✅ | synthetic deck → 12 slides, exact chart values, image slide read |
 | 1 | 1.4 Structured extraction + Numbers tab | ⬜ | |
 | 1 | 1.5 Web research agents | ⬜ | |
 | 1 | 1.6 Claim checker + memo v1 + live deploy | ⬜ | |
@@ -34,7 +36,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 1.3
+**Next session:** 1.4
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -52,6 +54,10 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - **hybrid_search** ORs the query terms (`plainto_tsquery` with `&`→`|`) so natural-language questions still keyword-match, sets `hnsw.iterative_scan = relaxed_order` so filtered vector search doesn't run dry, scope = one deal + optionally fund memory (`deal_id is null`). Security invoker: pass a user-scoped client.
 - **Rerank:** one Groq call scores the top 20 (passages truncated to 700 chars to fit Groq's 8k tokens/min), keeps top 8; on failure falls back to RRF order instead of failing.
 - **RLS tests** run live against the hosted project as real signed-in throwaway users (`tests/live/rls.test.ts`), not pgTAP: no Docker here. Users are `*@deal-analyst.test`, cleaned up (and swept if a run crashed).
+- **Ingest (1.3):** PDF → one Gemini call per 20 pages with the PDF inline (Files API above 15 MB), JSON validated by `lib/schemas/slides.ts`. `image_heavy` for PDFs is decided from the PDF content stream (page draws an image but has no `BT` text operator), not by the model — the model said "not image-heavy" for a rendered dashboard. PPTX is parsed locally with jszip + regex (text, notes, tables, native chart numbers; image-only slides get a "export as PDF" warning). DOCX bios not done yet (text/markdown only via `ingestTextDocument`).
+- Slide chunks embed `slideSearchText` (text + tables + chart values written out), section = slide title, metadata `{title, slide, image_heavy}`.
+- **Gemini model chain:** `GEMINI_FALLBACK_MODEL` is a comma list tried in order before Groq; a model that returns 429 with a long retry delay (daily quota) is skipped until then (in-memory, per instance). Health now spends ≤1 lite generation per hour per instance; main model gets a metadata lookup only.
+- Demo data: `data/demo/_facts.yaml` is the source of truth (fund, 12 past deals, deck incl. planted traps). `pnpm demo:data` (Gemini, skips existing files unless `--force`) and `pnpm demo:deck` (pdf-lib + sharp, deterministic). All files carry a SYNTHETIC banner.
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -64,6 +70,7 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - FREE ONLY: Gemini free tier (limits per project, see AI Studio), Groq free (~1,000 req/day per model), Tavily 1,000 credits/month, Firecrawl 1,000 credits/month.
 - Gemini free-tier inputs may be used by Google: demo/public data only; privacy notice on upload.
 - Record actual free limits seen in AI Studio/Groq console here once known.
+- **Gemini free quota (2026-12-04):** `gemini-3-flash-preview` = **20 requests/day** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`); hit it during 1.3. Switched main to `gemini-3.5-flash` (stable). Quotas are per model per project, so the fallback chain spreads load. Avoid spending main-model calls in health checks or repeated live runs; run single live files while fixing.
 - **Gemini models (2026-12-03, this key):** `gemini-2.5-flash` / `-lite` → 404 "no longer available to new users" (model lookup still lists them!). `gemini-3.5/3.6/3.7/3.8-flash` → repeated 503 "high demand". Working: `gemini-3-flash-preview` (main), `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Retry 3.8-flash later and switch `GEMINI_MODEL` if it's stable. Embeddings `gemini-embedding-001` @768 OK.
 - Local machine: system `node` is v16 (too old for Next 15). Node 20.19.3 is in nvm (`%APPDATA%\nvm\v20.19.3`) and pnpm 9.15.9 is in `~/.local/pnpm`; see CLAUDE.md for the PATH line. `corepack enable` fails (no write access to the nvm folder). Running `nvm use 20.19.3` in an admin terminal would make Node 20 the default.
 - Live tests live in `tests/live/` (shared helpers in `tests/live/setup.ts`, which loads `.env.local`); `pnpm test:live` runs them one file at a time. `pnpm test` excludes them.
@@ -75,6 +82,13 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 1.3 — Deck ingest + demo data — 2026-12-04, ~1.5 h
+- Status: ✅
+- Changed: `lib/schemas/slides.ts`, `lib/parse/pdf.ts` (Gemini reader, batching, `pdfInfo` text-layer check), `lib/parse/pptx.ts`, `lib/pipeline/ingest.ts` (`ingestDeck`, `ingestTextDocument`, `sectionChunks`), Files API upload in `lib/providers/gemini.ts`, model chain + quota cooldown in `lib/llm.ts`, `data/demo/` (facts, thesis, 8 memos + 4 IC notes, `loadstar-carbon-deck.pdf`), `scripts/build-demo-deck.ts`, `scripts/generate-demo-data.ts`.
+- Verified: `pnpm test` 53 passed; `pnpm test:live` 19/19. Live ingest of the synthetic deck: 12 slides in ~30 s, slide 6 chart values exact (120…480), image-only slide 4 read (1,240 tCO2e; 18,400 shipments) and flagged image-heavy, $480k (s6) vs $520k (s11) both captured, injection line transcribed as text.
+- Decisions: see "Ingest (1.3)" and "Gemini model chain" above.
+- Next: 1.4 extraction (Gemini JSON schema with slide + quote per field, fuzzy quote grounding check) + Numbers tab + pipeline runner (`analysis_runs` state machine). Demo deck's planted numbers are in `_facts.yaml`.
 
 ### Session 1.2 — Schema, RLS, hybrid search + rerank — 2026-12-04, ~1.5 h
 - Status: ✅

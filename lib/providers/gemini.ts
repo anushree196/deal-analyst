@@ -33,7 +33,13 @@ export function toGeminiContents(messages: ChatMessage[]): GContent[] {
     if (m.role === "user") {
       return {
         role: "user",
-        parts: m.parts.map((p) => ("text" in p ? { text: p.text } : { inlineData: { mimeType: p.inline.mimeType, data: p.inline.data } })),
+        parts: m.parts.map((p) =>
+          "text" in p
+            ? { text: p.text }
+            : "inline" in p
+              ? { inlineData: { mimeType: p.inline.mimeType, data: p.inline.data } }
+              : { fileData: { mimeType: p.file.mimeType, fileUri: p.file.uri } },
+        ),
       };
     }
     if (m.role === "assistant") {
@@ -140,10 +146,19 @@ export const gemini: Provider = {
   },
 };
 
-// Model lookup can list models that new keys can't use, so health does a tiny real generation
-// on the main and lite models. Cached so a public /api/health can't burn quota.
-const HEALTH_TTL_MS = 10 * 60_000;
+// Free daily quotas are small (preview models: 20 requests/day), so health spends at most one
+// tiny generation per hour per server instance, on the lite model. The main model gets a free
+// metadata lookup (which can't catch "closed to new users"; live tests cover that).
+const HEALTH_TTL_MS = 60 * 60_000;
 const healthCache = new Map<string, { at: number; detail: string }>();
+
+async function lookup(model: string): Promise<void> {
+  const res = await fetch(`${GEMINI_BASE}/models/${model}`, { headers: { "x-goog-api-key": requireEnv("GEMINI_API_KEY") } });
+  if (!res.ok) {
+    const j = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(`${model}: ${res.status} ${j.error?.message ?? res.statusText}`);
+  }
+}
 
 async function probe(model: string): Promise<void> {
   const res = await fetch(`${GEMINI_BASE}/models/${model}:generateContent`, {
@@ -158,16 +173,54 @@ async function probe(model: string): Promise<void> {
 }
 
 export async function geminiHealth(): Promise<string> {
-  const models = [env("GEMINI_MODEL")!, env("GEMINI_LITE_MODEL")!];
-  const key = models.join(",");
+  const main = env("GEMINI_MODEL")!;
+  const lite = env("GEMINI_LITE_MODEL")!;
+  const key = `${main},${lite}`;
   const hit = healthCache.get(key);
   if (hit && Date.now() - hit.at < HEALTH_TTL_MS) return hit.detail;
-  await Promise.all(models.map(probe));
-  const detail = `${models.join(" + ")} generating`;
+  await Promise.all([lookup(main), probe(lite)]);
+  const detail = `${main} listed, ${lite} generating`;
   healthCache.set(key, { at: Date.now(), detail });
   return detail;
 }
 
 export function resetGeminiHealthCache() {
   healthCache.clear();
+}
+
+/**
+ * Upload a large file (e.g. a 15–50 MB deck) to Gemini's Files API (free; files expire after
+ * 48 h) and return a Part that references it. Small files should be sent inline instead.
+ */
+export async function uploadGeminiFile(bytes: Uint8Array, mimeType: string, displayName: string) {
+  const key = requireEnv("GEMINI_API_KEY");
+  const start = await fetch(`${GEMINI_BASE.replace("/v1beta", "/upload/v1beta")}/files`, {
+    method: "POST",
+    headers: {
+      "x-goog-api-key": key,
+      "X-Goog-Upload-Protocol": "resumable",
+      "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(bytes.byteLength),
+      "X-Goog-Upload-Header-Content-Type": mimeType,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ file: { display_name: displayName.slice(0, 100) } }),
+  });
+  const uploadUrl = start.headers.get("x-goog-upload-url");
+  if (!start.ok || !uploadUrl) throw new LLMError(`Gemini file upload start failed: ${start.status}`, "gemini", start.status);
+  const done = await fetch(uploadUrl, {
+    method: "POST",
+    headers: { "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize" },
+    body: bytes as BodyInit,
+  });
+  const json = (await done.json().catch(() => ({}))) as { file?: { uri: string; name: string; state?: string } };
+  if (!done.ok || !json.file) throw new LLMError(`Gemini file upload failed: ${done.status}`, "gemini", done.status);
+  let file = json.file;
+  for (let i = 0; file.state === "PROCESSING" && i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const res = await fetch(`${GEMINI_BASE}/${file.name}`, { headers: { "x-goog-api-key": key } });
+    file = (await res.json()) as typeof file;
+  }
+  if (file.state === "FAILED") throw new LLMError("Gemini could not process the uploaded file", "gemini", 422);
+  return { file: { mimeType, uri: file.uri } } as const;
 }

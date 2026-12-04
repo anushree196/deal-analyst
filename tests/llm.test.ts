@@ -51,6 +51,38 @@ describe("generate", () => {
     expect(calls.some((c) => c.url.includes("groq"))).toBe(false);
   });
 
+  it("walks a comma-separated fallback chain in order", async () => {
+    vi.stubEnv("GEMINI_FALLBACK_MODEL", "gemini-alt-1, gemini-alt-2");
+    const { calls } = mockFetch([
+      ["gemini-test-flash", () => json({ error: { message: "busy" } }, 503)],
+      ["gemini-alt-1", () => json({ error: { message: "busy" } }, 503)],
+      ["gemini-alt-2", () => json(geminiText("third"))],
+    ]);
+    const res = await generate({ prompt: "hi" });
+    expect(res.model).toBe("gemini-alt-2");
+    expect(calls.some((c) => c.url.includes("groq"))).toBe(false);
+  });
+
+  it("skips a model whose daily quota is used up on later calls", async () => {
+    vi.stubEnv("GEMINI_FALLBACK_MODEL", "gemini-test-alt");
+    const quota = { error: { message: "quota", details: [{ retryDelay: "54000s" }] } };
+    const { calls } = mockFetch([
+      ["gemini-test-flash", () => json(quota, 429)],
+      ["gemini-test-alt", () => json(geminiText("alt"))],
+    ]);
+    await generate({ prompt: "one" });
+    await generate({ prompt: "two" });
+    // Long retry delay → no retries, and the second call doesn't touch the exhausted model.
+    expect(calls.filter((c) => c.url.includes("gemini-test-flash"))).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("gemini-test-alt"))).toHaveLength(2);
+  });
+
+  it("fallback: false uses only the tier's model", async () => {
+    vi.stubEnv("GEMINI_FALLBACK_MODEL", "gemini-test-alt");
+    mockFetch([["gemini-test-flash", () => json({ error: { message: "busy" } }, 503)]]);
+    await expect(generate({ prompt: "hi", fallback: false })).rejects.toThrow("busy");
+  });
+
   it("does not fall back for file inputs (Groq can't read PDFs)", async () => {
     mockFetch([["generativelanguage", () => json({ error: { message: "quota" } }, 429)]]);
     await expect(generate({ prompt: [{ inline: { mimeType: "application/pdf", data: "AAA" } }] })).rejects.toThrow("Gemini 429");

@@ -2,7 +2,7 @@
 // not the whole app at import time.
 
 const DEFAULTS: Record<string, string> = {
-  GEMINI_MODEL: "gemini-3-flash-preview",
+  GEMINI_MODEL: "gemini-3.5-flash",
   GEMINI_LITE_MODEL: "gemini-3.5-flash-lite",
   GEMINI_EMBED_MODEL: "gemini-embedding-001",
   EMBED_DIM: "768",
