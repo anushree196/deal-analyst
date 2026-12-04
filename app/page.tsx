@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const STEPS = [
@@ -18,6 +20,11 @@ export default function Home() {
           An AI analyst that does a VC associate&apos;s first-pass work on a startup, personalised to the fund
           that&apos;s looking at it. Humans decide.
         </p>
+      </div>
+      <div>
+        <Button asChild>
+          <Link href="/deals">See the demo deal</Link>
+        </Button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {STEPS.map(([title, body]) => (
