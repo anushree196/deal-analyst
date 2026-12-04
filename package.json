@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:live": "vitest run --mode live tests/live.test.ts",
+    "test:live": "vitest run --mode live",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "radix-ui": "^1.8.1",
     "react": "19.1.10",
     "react-dom": "19.1.10",
+    "server-only": "0.0.1",
     "tailwind-merge": "3.3.1",
     "zod": "4.6.7"
   },

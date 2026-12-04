@@ -9,14 +9,14 @@
 _(Write exact asks here when blocked. Clear when done.)_
 
 - Check: Supabase → Authentication → URL configuration: Site URL = `https://firstread-deal-analyst.vercel.app`, redirect URLs include `https://firstread-deal-analyst.vercel.app/**` and `http://localhost:3000/**` (needed for magic links in 2.1).
-- Session 1.2 will ask you to run `npx supabase login` once.
+- Nothing else pending. (Supabase CLI is logged in and linked; migrations need your OK each time — the CLI asks before changing the hosted DB.)
 
 ## Status
 
 | Day | Session | Status | Notes |
 |---|---|---|---|
 | 1 | 1.1 Accounts, scaffold, first deploy | ✅ | live: /api/health all OK |
-| 1 | 1.2 Schema, RLS, hybrid search + rerank | ⬜ | needs 👤 CLI login |
+| 1 | 1.2 Schema, RLS, hybrid search + rerank | ✅ | 4 migrations live; 15/15 live tests |
 | 1 | 1.3 Deck ingest + demo data | ⬜ | |
 | 1 | 1.4 Structured extraction + Numbers tab | ⬜ | |
 | 1 | 1.5 Web research agents | ⬜ | |
@@ -34,20 +34,25 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 1.2
+**Next session:** 1.3
 
-**Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project: _(fill in, no keys)_
+**Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
 ## Decisions made during the build
 
 _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 
 - Repo root = this project folder (not a `deal-analyst/` subfolder); package name is `deal-analyst`.
-- Next.js 15.5.4 + React 19 + Tailwind 4 + shadcn (new-york, neutral). Zod 4 (built-in `z.toJSONSchema` for structured output).
+- Next.js 15.5.29 + React 19.1 + Tailwind 4 + shadcn (new-york, neutral). Zod 4 (built-in `z.toJSONSchema` for structured output).
 - Gemini and Groq are called over REST with `fetch` (no SDKs): fewer deps, easy to mock. Providers live in `lib/providers/`; `lib/llm.ts` is the only public entry.
 - Gemini structured output uses `responseJsonSchema`; tools use `parametersJsonSchema`. Gemini's own turn is replayed raw so thought signatures survive tool loops.
 - Fallback Gemini → Groq happens on 429/5xx after retries, text-only requests only (Groq can't read PDFs). A server asking to wait > 30 s (daily quota) skips retries and falls back immediately.
-- `/api/health` uses metadata endpoints (Gemini/Groq model lookup, Tavily `/usage`, Supabase auth health + REST root) so it spends no generation quota or search credits. Firecrawl is optional (doesn't fail health).
+- `/api/health`: Groq model lookup, Tavily `/usage`, Supabase auth health + REST root (no credits spent); Gemini does a tiny cached generation (see below). Firecrawl is optional (doesn't fail health).
+- **DB (1.2):** chunks carry a denormalised `kind` + `metadata` jsonb (title/url for citations). Membership checks are security-definer functions in an unexposed `private` schema; `public.create_team(name)` makes the caller owner. `cache` and `usage_global` have RLS on and no policies/grants (server only). Storage paths are `<team_id>/...`.
+- **hybrid_search** ORs the query terms (`plainto_tsquery` with `&`→`|`) so natural-language questions still keyword-match, sets `hnsw.iterative_scan = relaxed_order` so filtered vector search doesn't run dry, scope = one deal + optionally fund memory (`deal_id is null`). Security invoker: pass a user-scoped client.
+- **Rerank:** one Groq call scores the top 20 (passages truncated to 700 chars to fit Groq's 8k tokens/min), keeps top 8; on failure falls back to RRF order instead of failing.
+- **RLS tests** run live against the hosted project as real signed-in throwaway users (`tests/live/rls.test.ts`), not pgTAP: no Docker here. Users are `*@deal-analyst.test`, cleaned up (and swept if a run crashed).
+- Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
 - shadcn's registry wired `lib/utils.ts` to an unfamiliar npm package `cn`; replaced with standard `clsx` + `tailwind-merge`.
@@ -61,13 +66,22 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - Record actual free limits seen in AI Studio/Groq console here once known.
 - **Gemini models (2026-12-03, this key):** `gemini-2.5-flash` / `-lite` → 404 "no longer available to new users" (model lookup still lists them!). `gemini-3.5/3.6/3.7/3.8-flash` → repeated 503 "high demand". Working: `gemini-3-flash-preview` (main), `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Retry 3.8-flash later and switch `GEMINI_MODEL` if it's stable. Embeddings `gemini-embedding-001` @768 OK.
 - Local machine: system `node` is v16 (too old for Next 15). Node 20.19.3 is in nvm (`%APPDATA%\nvm\v20.19.3`) and pnpm 9.15.9 is in `~/.local/pnpm`; see CLAUDE.md for the PATH line. `corepack enable` fails (no write access to the nvm folder). Running `nvm use 20.19.3` in an admin terminal would make Node 20 the default.
-- `tests/live.test.ts` loads `.env.local` via `@next/env`; run with `pnpm test:live` (Vitest mode `live` sets LIVE=1).
+- Live tests live in `tests/live/` (shared helpers in `tests/live/setup.ts`, which loads `.env.local`); `pnpm test:live` runs them one file at a time. `pnpm test` excludes them.
+- **New Supabase projects don't auto-grant tables created by migrations to anon/authenticated/service_role** ("permission denied for table …", even with the service key). Every new table needs explicit grants — see `20261204000004_grants.sql` (default privileges now cover service_role + sequences; still grant `authenticated` per table).
+- Supabase CLI: use `npx -y supabase@3.5.0 …` (not a dependency, keeps Vercel installs lean). Remote commands need `--remote`; `db push --remote` needs the person's OK (`--yes` only after they approve). `db query --remote --read-only "<sql>"` is handy for inspection.
 
 ## Eval results
 
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 1.2 — Schema, RLS, hybrid search + rerank — 2026-12-04, ~1.5 h
+- Status: ✅
+- Changed: `supabase/` (config + 4 migrations: core tables/RLS, `hybrid_search`, `uploads` bucket + policies, grants), `lib/supabase/admin.ts` (service role, `server-only`), `lib/cache.ts` (DB cache, swappable store), `lib/embeddings.ts` (`embedCached` by model/dim/task/sha256), `lib/chunk.ts`, `lib/retrieval.ts` (`hybridSearch`, `rerank`, `searchEvidence`), `lib/indexing.ts` (`insertChunks`), live tests in `tests/live/`.
+- Verified: `pnpm test` 39 passed; typecheck + lint clean; `pnpm test:live` 15/15 — 9 RLS checks (cross-team read/write/search/storage blocked, viewer read-only but can chat, audit insert-only, cache closed) and retrieval (growth query → deck slide 4 + web page at 10/10, other deal excluded, `$800k` keyword hit, fund-memory search).
+- Gotcha: first push hit "permission denied" → added grants migration. Leftover test users from that run were removed.
+- Next: 1.3 deck ingest (Gemini PDF → per-slide JSON, PPTX parser) + demo fund data + synthetic deck PDF. Use `insertChunks` for slide chunks.
 
 ### Session 1.1 — Accounts, scaffold, first deploy — 2026-12-03, ~1 h
 - Status: ✅ deployed; https://firstread-deal-analyst.vercel.app/api/health 200 with all 5 services OK; `pnpm test:live` 3/3.
