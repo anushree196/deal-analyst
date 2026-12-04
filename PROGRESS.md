@@ -8,16 +8,14 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-- **Session 1.1: keys + GitHub done, all services pass live. Last step — deploy:**
-  1. Vercel → Add New → Project → import `anushree196/deal-analyst` → Environment Variables: paste **every line of `.env.local`** (it now includes `GEMINI_FALLBACK_MODEL`; model names were updated to `gemini-3-flash-preview` / `gemini-3.5-flash-lite`) → Deploy.
-  2. Supabase → Authentication → URL configuration: Site URL = the Vercel URL; add `https://<project>.vercel.app/**` to redirect URLs.
-  3. Send Claude Code the Vercel URL — it checks `<url>/api/health` and marks 1.1 ✅.
+- Check: Supabase → Authentication → URL configuration: Site URL = `https://firstread-deal-analyst.vercel.app`, redirect URLs include `https://firstread-deal-analyst.vercel.app/**` and `http://localhost:3000/**` (needed for magic links in 2.1).
+- Session 1.2 will ask you to run `npx supabase login` once.
 
 ## Status
 
 | Day | Session | Status | Notes |
 |---|---|---|---|
-| 1 | 1.1 Accounts, scaffold, first deploy | 🟡 | live checks pass locally; waiting on 👤 Vercel deploy |
+| 1 | 1.1 Accounts, scaffold, first deploy | ✅ | live: /api/health all OK |
 | 1 | 1.2 Schema, RLS, hybrid search + rerank | ⬜ | needs 👤 CLI login |
 | 1 | 1.3 Deck ingest + demo data | ⬜ | |
 | 1 | 1.4 Structured extraction + Numbers tab | ⬜ | |
@@ -36,9 +34,9 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** finish 1.1 (live checks), then 1.2
+**Next session:** 1.2
 
-**Links:** Live URL: _(fill in)_ · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project: _(fill in, no keys)_
+**Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project: _(fill in, no keys)_
 
 ## Decisions made during the build
 
@@ -72,7 +70,8 @@ _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 ## Session log
 
 ### Session 1.1 — Accounts, scaffold, first deploy — 2026-12-03, ~1 h
-- Status: 🟡 keys in, pushed to GitHub, `pnpm test:live` 3/3 green (all 5 services); waiting on 👤 Vercel deploy.
+- Status: ✅ deployed; https://firstread-deal-analyst.vercel.app/api/health 200 with all 5 services OK; `pnpm test:live` 3/3.
+- First Vercel deploy was blocked: Next 15.5.4 has CVE-2025-66478. Upgraded to next 15.5.29, react 19.1.10, zod 4.6.7; pnpm overrides postcss 8.5.34 + sharp 0.35.6; `packageManager: pnpm@9.15.9`. `pnpm audit --prod` clean. Vercel project: `firstread-deal-analyst`.
 - Fixed during live run: Groq health URL encoded the `/` in the model id; live test now loads `.env.local` with `process.loadEnvFile` (Next skips it when NODE_ENV=test); missing-key errors no longer reported as "network error".
 - Changed: Next.js scaffold, shadcn (button/card/badge), Vitest, `CLAUDE.md`, `.env.example`, `lib/env.ts`, `lib/limiter.ts` (token bucket, retry/backoff, Retry-After parsing), `lib/llm.ts` (`generate`, `generateJSON` with Zod validation + one repair, `withTools` ≤4 rounds, `embed`), `lib/providers/{gemini,groq,claude}.ts`, `lib/health.ts`, `/api/health`, landing page, LICENSE, README stub.
 - Verified: `pnpm test` 27 passed (3 live skipped); `pnpm typecheck`, `pnpm lint`, `pnpm build` clean. Not yet verified live: no keys yet.
