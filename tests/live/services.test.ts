@@ -1,16 +1,12 @@
 // Real-service checks. Run with `pnpm test:live` after filling in .env.local.
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-
-const LIVE = process.env.LIVE === "1";
-// Next skips .env.local when NODE_ENV=test, so load it directly.
-if (LIVE && existsSync(".env.local")) process.loadEnvFile(".env.local");
+import { LIVE } from "./setup";
 
 describe.skipIf(!LIVE)("live services", () => {
   it("health checks pass", async () => {
     const { runHealthChecks } = await import("@/lib/health");
     const r = await runHealthChecks(15_000);
-    console.log(JSON.stringify(r, null, 2));
+    if (!r.ok) console.log(JSON.stringify(r, null, 2));
     expect(r.ok).toBe(true);
   });
 
