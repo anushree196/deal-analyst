@@ -13,7 +13,7 @@ afterEach(() => {
 const allOk: Parameters<typeof mockFetch>[0] = [
   ["generativelanguage", () => json({ name: "models/gemini-test-flash" })],
   ["api.groq.com", () => json({ id: "openai/gpt-oss-120b" })],
-  ["api.tavily.com/usage", () => json({ key: { usage: 3, limit: 1000 } })],
+  ["api.tavily.com/usage", () => json({ key: { usage: 0 }, account: { current_plan: "Researcher", plan_usage: 3, plan_limit: 1000 } })],
   ["/auth/v1/health", () => json({ name: "GoTrue" })],
   ["/rest/v1/", () => json({})],
 ];

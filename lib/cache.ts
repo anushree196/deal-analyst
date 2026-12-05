@@ -16,11 +16,12 @@ export interface CacheStore {
 const supabaseStore: CacheStore = {
   async getMany(keys) {
     const out: CacheRow[] = [];
-    for (let i = 0; i < keys.length; i += 200) {
+    for (let i = 0; i < keys.length; i += 50) {
+      // Keys go in the URL query string; 50 keeps it well under URL length limits.
       const { data, error } = await supabaseAdmin()
         .from("cache")
         .select("key, body, fetched_at")
-        .in("key", keys.slice(i, i + 200));
+        .in("key", keys.slice(i, i + 50));
       if (error) throw new Error(`cache read failed: ${error.message}`);
       out.push(...(data as CacheRow[]));
     }

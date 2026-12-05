@@ -3,7 +3,7 @@
 // request is text only, it falls back to Groq.
 import { z } from "zod";
 import { env } from "./env";
-import { LLMError, limited, type ProviderName } from "./limiter";
+import { embedBatchSize, limited, limitedEmbed, LLMError, type ProviderName } from "./limiter";
 import { gemini } from "./providers/gemini";
 import { groq } from "./providers/groq";
 import { isTextOnly, type ChatMessage, type ChatRequest, type ChatResponse, type EmbedTask, type Part, type Provider, type ToolSpec } from "./providers/types";
@@ -215,12 +215,13 @@ export async function withTools(
   }
 }
 
-/** Embeddings (Gemini; free). Batches of 100. */
+/** Embeddings (Gemini; free). Batched, and paced per text (see limitedEmbed). */
 export async function embed(texts: string[], task: EmbedTask = "document"): Promise<number[][]> {
   const out: number[][] = [];
-  for (let i = 0; i < texts.length; i += 100) {
-    const batch = texts.slice(i, i + 100);
-    out.push(...(await limited("gemini", () => gemini.embed!(batch, task))));
+  const size = embedBatchSize();
+  for (let i = 0; i < texts.length; i += size) {
+    const batch = texts.slice(i, i + size);
+    out.push(...(await limitedEmbed(batch.length, () => gemini.embed!(batch, task))));
   }
   return out;
 }

@@ -9,6 +9,7 @@ const DEFAULTS: Record<string, string> = {
   GROQ_MODEL: "openai/gpt-oss-120b",
   GEMINI_RPM: "10",
   GROQ_RPM: "30",
+  EMBED_TPM: "90", // texts embedded per minute (Gemini free limit: 100)
 };
 
 export function env(name: string): string | undefined {

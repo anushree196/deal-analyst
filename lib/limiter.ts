@@ -40,14 +40,15 @@ export class TokenBucket {
     this.tokens = Math.min(this.perMinute, this.tokens + ((now - this.last) * this.perMinute) / 60_000);
     this.last = now;
   }
-  async take(): Promise<void> {
+  /** Take `n` tokens (n ≤ perMinute), waiting until they're available. */
+  async take(n = 1): Promise<void> {
     for (;;) {
       this.refill();
-      if (this.tokens >= 1) {
-        this.tokens -= 1;
+      if (this.tokens >= n) {
+        this.tokens -= n;
         return;
       }
-      const waitMs = Math.ceil(((1 - this.tokens) * 60_000) / this.perMinute);
+      const waitMs = Math.ceil(((n - this.tokens) * 60_000) / this.perMinute);
       await clock.sleep(waitMs);
     }
   }
@@ -74,13 +75,14 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}
   }
 }
 
-const buckets = new Map<ProviderName, TokenBucket>();
+const buckets = new Map<string, TokenBucket>();
+const BUCKET_ENV = { gemini: "GEMINI_RPM", groq: "GROQ_RPM", "gemini-embed": "EMBED_TPM" } as const;
 
-function bucketFor(provider: ProviderName): TokenBucket {
-  let b = buckets.get(provider);
+function bucketFor(name: keyof typeof BUCKET_ENV): TokenBucket {
+  let b = buckets.get(name);
   if (!b) {
-    b = new TokenBucket(envInt(provider === "gemini" ? "GEMINI_RPM" : "GROQ_RPM"));
-    buckets.set(provider, b);
+    b = new TokenBucket(envInt(BUCKET_ENV[name]));
+    buckets.set(name, b);
   }
   return b;
 }
@@ -92,6 +94,19 @@ export function limited<T>(provider: ProviderName, fn: () => Promise<T>, opts?: 
     return fn();
   }, opts);
 }
+
+/**
+ * Gemini's free embedding limit counts every text, even inside one batch request
+ * (100 texts/minute). Takes `texts` tokens per call; a per-minute 429 is waited out.
+ */
+export function limitedEmbed<T>(texts: number, fn: () => Promise<T>): Promise<T> {
+  return withRetry(async () => {
+    await bucketFor("gemini-embed").take(texts);
+    return fn();
+  }, { maxWaitMs: 65_000 });
+}
+
+export const embedBatchSize = () => Math.max(1, Math.min(100, envInt("EMBED_TPM")));
 
 /** Test helper. */
 export function resetLimiter() {

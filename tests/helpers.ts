@@ -19,6 +19,7 @@ export const TEST_ENV = {
   SUPABASE_SERVICE_ROLE_KEY: "service",
   GEMINI_RPM: "1000",
   GROQ_RPM: "1000",
+  EMBED_TPM: "1000",
 };
 
 export function setupEnv() {

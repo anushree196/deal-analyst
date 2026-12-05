@@ -30,6 +30,14 @@ describe("TokenBucket", () => {
     await b.take();
     expect(sleeps).toEqual([20_000]); // one token refills every 60s / 3
   });
+
+  it("takes several tokens at once (embedding limit counts each text)", async () => {
+    const b = new TokenBucket(90);
+    await b.take(60);
+    expect(sleeps).toEqual([]);
+    await b.take(60);
+    expect(sleeps).toEqual([20_000]); // 30 short → 30 × 60s / 90
+  });
 });
 
 describe("withRetry", () => {

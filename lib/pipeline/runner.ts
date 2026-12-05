@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runExtract } from "./extract";
 import { ingestDeck } from "./ingest";
+import { runResearch } from "./research";
 
 export interface StageContext {
   client: SupabaseClient;
@@ -50,10 +51,17 @@ async function extractStage(ctx: StageContext): Promise<StageOutcome> {
   return { provider: r.provider, calls: 1, note: r.checked.warnings.length ? `${r.checked.warnings.length} warnings` : undefined };
 }
 
-/** Stages in order. Later sessions add research, claims, agents and memo here. */
+async function researchStage(ctx: StageContext): Promise<StageOutcome> {
+  const r = await runResearch(ctx.client, ctx);
+  const credits = r.spend.tavily ? `${r.spend.tavily} Tavily credits` : "from cache";
+  return { provider: r.spend.firecrawl ? "tavily+firecrawl" : "tavily", calls: r.queries, note: `${r.pages.length} pages, ${credits}` };
+}
+
+/** Stages in order. Later sessions add claims, agents and memo here. */
 export const STAGES: Array<{ name: string; label: string; run: Handler }> = [
   { name: "ingest", label: "Reading the deck", run: ingestStage },
   { name: "extract", label: "Extracting numbers and claims", run: extractStage },
+  { name: "research", label: "Researching the web", run: researchStage },
 ];
 
 const STALE_MS = 6 * 60_000; // a "running" stage older than this died with its function
