@@ -88,6 +88,11 @@ async function chat(
     const res = await limited("groq", () => groq.chat({ ...base, model: fbModel }));
     return { ...res, provider: "groq", model: fbModel };
   }
+  // Groq-first stages (claim checker, rerank) fall back to the Gemini lite chain.
+  if (allowFallback && primary.name === "groq") {
+    console.warn("[llm] falling back to gemini lite");
+    return chat(base, { tier: "lite", provider: "gemini", fallback: false });
+  }
   throw lastErr ?? new LLMError("Every configured Gemini model is over its free daily quota; try again later", primary.name, 429);
 }
 

@@ -2,8 +2,10 @@
 // Each `advance()` call runs exactly one stage, so every request stays well under Vercel's 300 s.
 // The deal page keeps calling advance until all stages are done.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { runClaims } from "./claims";
 import { runExtract } from "./extract";
 import { ingestDeck } from "./ingest";
+import { runMemo } from "./memo";
 import { runResearch } from "./research";
 
 export interface StageContext {
@@ -57,11 +59,23 @@ async function researchStage(ctx: StageContext): Promise<StageOutcome> {
   return { provider: r.spend.firecrawl ? "tavily+firecrawl" : "tavily", calls: r.queries, note: `${r.pages.length} pages, ${credits}` };
 }
 
-/** Stages in order. Later sessions add claims, agents and memo here. */
+async function claimsStage(ctx: StageContext): Promise<StageOutcome> {
+  const r = await runClaims(ctx.client, ctx);
+  return { provider: r.provider, calls: r.calls };
+}
+
+async function memoStage(ctx: StageContext): Promise<StageOutcome> {
+  const r = await runMemo(ctx.client, ctx);
+  return { provider: r.provider, calls: 1, note: r.sources.warnings.length ? `${r.sources.warnings.length} citation warnings` : undefined };
+}
+
+/** Stages in order. Later sessions add analysis agents (before the memo) here. */
 export const STAGES: Array<{ name: string; label: string; run: Handler }> = [
   { name: "ingest", label: "Reading the deck", run: ingestStage },
   { name: "extract", label: "Extracting numbers and claims", run: extractStage },
   { name: "research", label: "Researching the web", run: researchStage },
+  { name: "claims", label: "Checking claims", run: claimsStage },
+  { name: "memo", label: "Writing the memo", run: memoStage },
 ];
 
 const STALE_MS = 6 * 60_000; // a "running" stage older than this died with its function

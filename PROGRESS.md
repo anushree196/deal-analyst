@@ -8,7 +8,9 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-- Nothing pending. (Supabase URL configuration done; Vercel model env vars updated 2026-12-04.)
+- **Session 1.6 — two steps (~5 min):**
+  1. Vercel → project `firstread-deal-analyst` → Settings → Environment Variables → add `UPLOAD_CODE` = a passphrase only you know (Production). Optional: `UPLOAD_DAILY_LIMIT` (default 3). Then Deployments → ⋯ on the latest → **Redeploy**.
+  2. On your **phone**, open https://firstread-deal-analyst.vercel.app/deals → Loadstar Carbon → check the Memo tab reads well (tap an `S#` chip → it jumps to the source) and the Claims tab shows "contradicted" for ARR and customers. Then tap **Analyse a deck**, upload any public PDF deck with your code, keep the page open ~3 min, and confirm a cited memo appears. Tell Claude Code "1.6 checked" (or what looked wrong).
 - Supabase CLI is logged in and linked; migrations need your OK each time — the CLI asks before changing the hosted DB.
 
 ## Status
@@ -20,7 +22,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 1 | 1.3 Deck ingest + demo data | ✅ | synthetic deck → 12 slides, exact chart values, image slide read |
 | 1 | 1.4 Structured extraction + Numbers tab | ✅ | 17 fields verified on demo deck; both conflicts flagged |
 | 1 | 1.5 Web research agents | ✅ | Buffer deck: 15 pages, 11 Tavily credits |
-| 1 | 1.6 Claim checker + memo v1 + live deploy | ⬜ | |
+| 1 | 1.6 Claim checker + memo v1 + live deploy | 🟡 | built + verified end to end locally; waiting on 👤 phone check |
 | 2 | 2.1 Auth & teams | ⬜ | |
 | 2 | 2.2 Fund memory (thesis + past memos) | ⬜ | |
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ⬜ | |
@@ -34,7 +36,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 1.6
+**Next session:** 1.6 👤 check, then 2.1
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -63,6 +65,9 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - **Research (1.5):** queries are templates from the extraction (no LLM call): 2 per topic (founders, market, competitors, company — one company query uses Tavily's news topic) = 8 basic searches; ≤4 best URLs per topic (score ≥ 0.3, one per host, social sites skipped) → one batched Tavily extract (≤16 URLs ≈ 4 credits). Founder and company pages must name the company (a founder's name alone matched other people with the same name on the synthetic deal). Pages under 400 chars are dropped; text is capped at 8k chars (~5 chunks). Pages saved as `web_page` documents; chunk metadata `{title, url, topic, fetched_at, published}` (Evidence tab reads the `char_start = 0` chunk). Search and pages are cached 7 days in `cache` (`search:<topic>:<n>:<sha>`, `page:<sha>`), so re-runs cost 0 credits. Fallback: Tavily error → Firecrawl search; pages Tavily can't read → Firecrawl scrape (≤3 per run). Credits are counted from Tavily's per-call `usage` (its `/usage` endpoint lags). Gemini URL context fallback not built (not needed so far).
 - **Embedding limit:** Gemini free tier counts **every text** in a batch toward 100/minute. `limitedEmbed` uses its own token bucket (`EMBED_TPM`, default 90) taking one token per text, and waits out a per-minute 429 (up to 65 s). Cache `getMany` reads 50 keys per request (200 overflowed the URL).
 - `pnpm demo:seed` now runs any stage added since the last seed (keeps earlier results); `--from <stage>` re-runs from a stage. The demo deal (synthetic company) gets only market and competitor pages: correct, nothing about a fictional company exists.
+- **Claim checker (1.6):** per claim, `hybrid_search` (no rerank, to save Groq tokens) for 3 web passages + 2 other slides (the claim's own slide excluded); batches of 6 on Groq `gpt-oss-120b` (~4k tokens, under its 8k tokens/min), Gemini lite if Groq fails (`chat()` now falls back groq → gemini lite; rerank opts out with `fallback: false`). Code enforces: supported needs a non-deck source; any verdict but unverifiable needs a cited source; otherwise downgraded. Model verdicts are matched by `claim_id`, or by order when counts match (gpt-oss echoed the claim text as the id). Cross-slide conflicts are claims with category `consistency`, verdict `contradicted` set at extraction (no model call); the checker skips them. Multi-row inserts must give every row the same keys (supabase-js fills missing keys with null).
+- **Memo v1 (1.6):** Flash (`tier: main`) writes only prose fields (`MemoDraftSchema`); the snapshot table, claims table and sources are built in code from extraction/claims, so numbers never come from free text. `SourceRegistry` numbers slides first, then web passages (4 hybrid searches by topic), then claim evidence; prose citations to unknown ids are removed and reported; `validateCitations` flags uncited sentences with numbers (warnings shown above the memo). memos.sources = `{items, warnings, model}`. Team section always ends with the PLAN §8 disclaimer. Recommendation varies run to run (dig deeper vs pass on the demo; temperature 0.2).
+- **Uploads before sign-in:** `/deals/new` → `POST /api/deals` (needs `ALLOW_DEMO_EDITS` or `UPLOAD_CODE`; `UPLOAD_DAILY_LIMIT` per 24 h, default 3) creates deal + document and a signed upload URL; the browser uploads straight to Supabase Storage (Vercel caps bodies at 4.5 MB); `POST /api/deals/[id]/start` checks the file and starts the run. Uploaded deals land in the demo team and are public until 2.1 (stated in the privacy notice).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -88,6 +93,13 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 1.6 — Claim checker + memo v1 + uploads — 2026-12-05, ~1.5 h
+- Status: 🟡 built and verified; waiting on 👤 (set `UPLOAD_CODE` on Vercel, phone check)
+- Changed: `lib/citations.ts`, `lib/schemas/{claims,memo}.ts`, `lib/prompts/{claims,memo}.ts`, `lib/pipeline/{claims,memo}.ts`, `claims` + `memo` stages, conflict claims in `extract.ts`, groq→gemini fallback in `llm.ts`, `components/{memo-view,upload-form}.tsx`, Memo + Claims tabs, `/deals/new`, `api/deals` + `api/deals/[id]/start`, `lib/supabase/browser.ts`, upload gate in `lib/access.ts`, react-markdown 10.1.0 + remark-gfm 4.0.1.
+- Verified: `pnpm test` 99 passed; typecheck, lint, build clean. Demo deal re-run (extract → memo): ARR and customers conflicts **contradicted**, 10 other claims unverifiable with reasons, memo by gemini-3.5-flash with 0 citation warnings, injection line called out as a risk. Local end to end via the real upload API + signed URL: ingest → memo in ~3 min, every stage < 100 s; test deal deleted afterwards.
+- Gotchas fixed: null `evidence` on mixed-key insert; Groq echoed claim text as id.
+- Next: after the 👤 check, 2.1 auth & teams (replace `lib/access.ts`; uploads then go to the user's own team).
 
 ### Session 1.5 — Web research (Tavily + cache + Firecrawl fallback) — 2026-12-05, ~1 h
 - Status: ✅

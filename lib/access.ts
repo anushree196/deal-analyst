@@ -3,13 +3,14 @@
 // and anything that writes or spends model quota is off unless ALLOW_DEMO_EDITS=1 (local dev).
 // Session 2.1 replaces this with the signed-in user's client so RLS does the scoping.
 import "server-only";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "./supabase/admin";
 
 export class AccessError extends Error {
   constructor(
     message: string,
-    public status: 403 | 404,
+    public status: 403 | 404 | 429,
   ) {
     super(message);
   }
@@ -59,6 +60,38 @@ export function canEdit(): boolean {
 
 export function requireEdit() {
   if (!canEdit()) throw new AccessError("The public demo is read-only", 403);
+}
+
+/**
+ * Uploads spend Flash quota (20/day), so until sign-in they need ALLOW_DEMO_EDITS (local) or the
+ * UPLOAD_CODE shared by the owner, and the demo workspace takes at most UPLOAD_DAILY_LIMIT a day.
+ */
+export function canUpload(code: string | null | undefined): boolean {
+  if (canEdit()) return true;
+  const expected = process.env.UPLOAD_CODE;
+  if (!expected || !code) return false;
+  const h = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(h(code), h(expected));
+}
+
+export function requireUpload(code: string | null | undefined) {
+  if (!canUpload(code)) throw new AccessError(process.env.UPLOAD_CODE ? "Wrong access code" : "Uploads are switched off on the public demo", 403);
+}
+
+/** The workspace uploads go to until sign-in: the first demo team. */
+export async function uploadTeamId(client: SupabaseClient = supabaseAdmin()): Promise<string> {
+  const { data, error } = await client.from("teams").select("id").eq("is_demo", true).order("created_at").limit(1).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("No demo workspace; run pnpm demo:seed");
+  return data.id;
+}
+
+export async function requireUploadQuota(client: SupabaseClient, teamId: string) {
+  const limit = Number(process.env.UPLOAD_DAILY_LIMIT ?? 3);
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count, error } = await client.from("deals").select("id", { count: "exact", head: true }).eq("team_id", teamId).gte("created_at", since);
+  if (error) throw new Error(error.message);
+  if ((count ?? 0) >= limit) throw new AccessError(`Daily limit reached (${limit} decks per day on the free tier). Try again tomorrow.`, 429);
 }
 
 /** JSON error response for route handlers. */
