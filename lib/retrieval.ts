@@ -105,6 +105,7 @@ export async function rerank(
   try {
     const { data } = await generateJSON({
       provider: "groq",
+      fallback: false, // on failure RRF order is good enough; don't spend Gemini quota
       system: RERANK_SYSTEM,
       prompt: `Query: ${query}\n\n${body}`,
       schema: RerankSchema,

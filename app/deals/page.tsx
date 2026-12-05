@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { listDeals } from "@/lib/access";
+import { Button } from "@/components/ui/button";
+import { canEdit, listDeals } from "@/lib/access";
+import { RECOMMENDATION_LABELS, type Recommendation } from "@/lib/schemas/memo";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +10,16 @@ export default async function DealsPage() {
   const deals = await listDeals();
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-10">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Deals</h1>
-        <p className="text-sm text-muted-foreground">Demo fund: Northbeam Seed (synthetic data).</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Deals</h1>
+          <p className="text-sm text-muted-foreground">Demo fund: Northbeam Seed (synthetic data).</p>
+        </div>
+        {(canEdit() || process.env.UPLOAD_CODE) && (
+          <Button asChild>
+            <Link href="/deals/new">Analyse a deck</Link>
+          </Button>
+        )}
       </div>
       {deals.length === 0 ? (
         <p className="text-muted-foreground">No deals yet.</p>
@@ -23,7 +32,7 @@ export default async function DealsPage() {
                   <span className="font-medium">{d.company_name}</span>
                   <span className="text-sm text-muted-foreground">{[d.sector, d.stage, d.geography].filter(Boolean).join(" · ")}</span>
                 </div>
-                <Badge variant="secondary">{d.status}</Badge>
+                <Badge variant="secondary">{d.recommendation ? RECOMMENDATION_LABELS[d.recommendation as Recommendation] : d.status}</Badge>
               </Link>
             </li>
           ))}

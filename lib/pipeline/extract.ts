@@ -18,6 +18,9 @@ import {
 } from "../schemas/deal";
 import { slideSearchText, type Slide } from "../schemas/slides";
 
+/** Claim category for the deck disagreeing with itself (set by extraction, not the model). */
+export const CONSISTENCY = "consistency";
+
 /** Grounding + conflict detection. Pure: easy to test. */
 export function checkExtraction(raw: Extraction, slides: Slide[]): CheckedExtraction {
   const texts = new Map(slides.map((s) => [s.number, slideSearchText(s)]));
@@ -113,26 +116,37 @@ export async function runExtract(client: SupabaseClient, input: { teamId: string
 
   // Claims table: replaced on each run; verdicts are filled by the claim checker (1.6).
   await client.from("claims").delete().eq("deal_id", input.dealId);
-  const claimRows = checked.claims.map((c) => ({
+  const claimRows: Array<Record<string, unknown>> = checked.claims.map((c) => ({
     deal_id: input.dealId,
     team_id: input.teamId,
     text: c.text,
     category: c.category,
     slide: c.slide,
     quote: c.quote,
+    // Same keys on every row: a multi-row insert fills missing keys with null (evidence is not null).
+    verdict: null,
+    rationale: null,
+    evidence: [],
   }));
-  // Cross-slide conflicts become claims too, so the checker marks them contradicted.
+  // Cross-slide conflicts are contradicted by the deck itself: decided here, no model call.
   for (const key of FIELD_KEYS) {
     const f = checked.fields[key];
     if (!f?.conflict) continue;
     for (const m of f.other_mentions) {
+      if (!differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN)) continue;
       claimRows.push({
         deal_id: input.dealId,
         team_id: input.teamId,
         text: `${FIELD_LABELS[key]} is ${f.value_text} (slide ${f.slide}) but ${m.value_text} on slide ${m.slide}`,
-        category: "financial",
+        category: CONSISTENCY,
         slide: m.slide,
         quote: m.quote,
+        verdict: "contradicted",
+        rationale: `The deck gives two different values: ${f.value_text} on slide ${f.slide} and ${m.value_text} on slide ${m.slide}.`,
+        evidence: [
+          { kind: "slide", title: `Slide ${f.slide}`, slide: f.slide, text: f.quote },
+          { kind: "slide", title: `Slide ${m.slide}`, slide: m.slide, text: m.quote },
+        ],
       });
     }
   }

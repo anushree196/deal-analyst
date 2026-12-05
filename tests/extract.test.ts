@@ -184,6 +184,7 @@ describe("runExtract", () => {
       "Invented claim",
       "ARR / revenue is $480k (slide 6) but $520k on slide 11",
     ]);
+    expect(tables.claims[2]).toMatchObject({ category: "consistency", verdict: "contradicted", evidence: [{ slide: 6 }, { slide: 11 }] });
     expect(tables.deals[0]).toMatchObject({ sector: "Climate software", stage: "seed" }); // fills blanks only
   });
 

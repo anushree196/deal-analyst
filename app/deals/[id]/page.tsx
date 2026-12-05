@@ -2,18 +2,28 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { NumbersTable, type NumberRow } from "@/components/numbers-table";
+import { MemoView } from "@/components/memo-view";
 import { ProgressSteps, type StepRun } from "@/components/progress-steps";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessError, canEdit, dealAccess } from "@/lib/access";
+import { citedIds } from "@/lib/citations";
 import { effectiveFields } from "@/lib/pipeline/extract";
 import { hostOf, TOPICS, type Topic } from "@/lib/pipeline/research";
 import { getRuns, STAGES } from "@/lib/pipeline/runner";
+import type { EvidenceItem } from "@/lib/schemas/claims";
 import type { CheckedExtraction, CheckedField, FieldKey } from "@/lib/schemas/deal";
+import { RECOMMENDATION_LABELS, type MemoSources, type Recommendation } from "@/lib/schemas/memo";
 
 export const dynamic = "force-dynamic";
 
 type WebMeta = { title: string; url: string; topic: Topic; published: string | null };
+
+const VERDICT_STYLE: Record<string, string> = {
+  supported: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100",
+  contradicted: "border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100",
+  unverifiable: "border-zinc-300 bg-zinc-50 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200",
+};
 
 export default async function DealPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,13 +36,18 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   }
   const { client, deal } = access;
 
-  const [runs, extraction, claims, pages] = await Promise.all([
+  const [runs, extraction, claims, pages, memoRow] = await Promise.all([
     getRuns(client, id),
     client.from("extractions").select("json, edited_json, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    client.from("claims").select("id, text, category, slide, quote, verdict").eq("deal_id", id).order("slide"),
+    client.from("claims").select("id, text, category, slide, quote, verdict, rationale, evidence").eq("deal_id", id).order("slide"),
     // The first chunk of each saved web page carries its title, URL and research topic.
     client.from("chunks").select("document_id, metadata").eq("deal_id", id).eq("kind", "web_page").eq("char_start", 0),
+    client.from("memos").select("body_md, sources, recommendation, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const memo = memoRow.data as { body_md: string; sources: MemoSources; recommendation: Recommendation | null; created_at: string } | null;
+  const memoCited = memo ? new Set(citedIds(memo.body_md)) : new Set<string>();
+  const claimOrder: Record<string, number> = { contradicted: 0, unverifiable: 1, supported: 2 };
+  const claimList = [...(claims.data ?? [])].sort((a, b) => (claimOrder[a.verdict ?? ""] ?? 3) - (claimOrder[b.verdict ?? ""] ?? 3));
   const web = (pages.data ?? []).map((c) => ({ id: c.document_id as string, ...(c.metadata as WebMeta) }));
   const ext = extraction.data?.json as CheckedExtraction | undefined;
   const edited = (extraction.data?.edited_json ?? null) as Partial<Record<FieldKey, Partial<CheckedField>>> | null;
@@ -48,6 +63,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{deal.company_name}</h1>
           <Badge variant="secondary">{deal.status}</Badge>
+          {memo?.recommendation && <Badge>{RECOMMENDATION_LABELS[memo.recommendation]} · for human review</Badge>}
         </div>
         <p className="text-muted-foreground">{[deal.sector, deal.stage, deal.geography].filter(Boolean).join(" · ")}</p>
       </div>
@@ -59,8 +75,8 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         canRetry={canEdit()}
       />
 
-      <Tabs defaultValue="numbers">
-        <TabsList>
+      <Tabs defaultValue={memo ? "memo" : "numbers"}>
+        <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="memo">Memo</TabsTrigger>
           <TabsTrigger value="claims">Claims</TabsTrigger>
           <TabsTrigger value="numbers">Numbers</TabsTrigger>
@@ -68,22 +84,56 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
           <TabsTrigger value="chat">Chat</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="memo" className="pt-4 text-muted-foreground">
-          The memo appears here once the analysis is complete.
+        <TabsContent value="memo" className="pt-4">
+          {memo ? (
+            <>
+              {memo.sources.warnings?.length > 0 && (
+                <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                  <p className="font-medium">Citation check</p>
+                  <ul className="mt-1 list-disc pl-6">
+                    {memo.sources.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <MemoView body={memo.body_md} sources={memo.sources.items.filter((s) => memoCited.has(s.id))} />
+            </>
+          ) : (
+            <p className="text-muted-foreground">The memo appears here once the analysis is complete.</p>
+          )}
         </TabsContent>
 
         <TabsContent value="claims" className="pt-4">
-          {claims.data?.length ? (
+          {claimList.length ? (
             <ul className="flex flex-col gap-3">
-              {claims.data.map((c) => (
+              {claimList.map((c) => (
                 <li key={c.id} className="rounded-lg border p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">S{c.slide}</Badge>
+                    <Badge variant="outline" className={c.verdict ? VERDICT_STYLE[c.verdict] : ""}>
+                      {c.verdict ?? "not checked yet"}
+                    </Badge>
+                    <Badge variant="outline">Slide {c.slide}</Badge>
                     <Badge variant="secondary">{c.category}</Badge>
-                    <Badge variant="outline">{c.verdict ?? "not checked yet"}</Badge>
                   </div>
                   <p className="mt-2">{c.text}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">“{c.quote}”</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Deck: “{c.quote}”</p>
+                  {c.rationale && <p className="mt-2 text-sm">{c.rationale}</p>}
+                  {(c.evidence as EvidenceItem[] | null)?.length ? (
+                    <ul className="mt-2 flex flex-col gap-1 text-sm">
+                      {(c.evidence as EvidenceItem[]).map((e, k) => (
+                        <li key={k} className="min-w-0 truncate text-muted-foreground">
+                          {e.url ? (
+                            <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+                              {e.title}
+                            </a>
+                          ) : (
+                            e.title
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
             </ul>
