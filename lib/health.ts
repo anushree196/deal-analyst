@@ -15,9 +15,10 @@ async function tavilyHealth(): Promise<string> {
   const key = requireEnv("TAVILY_API_KEY");
   const res = await fetch("https://api.tavily.com/usage", { headers: { authorization: `Bearer ${key}` } });
   if (res.ok) {
-    const j = (await res.json().catch(() => ({}))) as { key?: { usage?: number; limit?: number | null } };
-    const u = j.key;
-    return u ? `key ok, ${u.usage ?? "?"} of ${u.limit ?? "plan"} credits used` : "key ok";
+    const j = (await res.json().catch(() => ({}))) as { account?: { plan_usage?: number; plan_limit?: number | null } };
+    const a = j.account;
+    // Tavily updates usage with a delay of a few minutes.
+    return a ? `key ok, ${a.plan_usage ?? "?"} of ${a.plan_limit ?? "?"} credits used this month` : "key ok";
   }
   throw new Error(`${res.status} ${res.statusText}`);
 }

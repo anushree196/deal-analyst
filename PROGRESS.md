@@ -1,6 +1,6 @@
 # PROGRESS.md — handoff log
 
-> **For Claude Code:** read `CLAUDE.md` and `PLAN.md` first, then this file. Do the first session below that is not ✅. When you stop: update the Status table, add a Session log entry at the top of that section, commit (`1.4: extraction + numbers tab`) and push.
+> **For Claude Code:** read `CLAUDE.md` and `PLAN.md` first, then this file. Do the first session below that is not ✅. When you stop: update the Status table, add a Session log entry at the top of that section, commit (`1.x: <what>`) and push.
 >
 > Keep log entries under 15 lines. The next session reads this file instead of your conversation, so record anything it would otherwise have to rediscover.
 
@@ -19,7 +19,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 1 | 1.2 Schema, RLS, hybrid search + rerank | ✅ | 4 migrations live; 15/15 live tests |
 | 1 | 1.3 Deck ingest + demo data | ✅ | synthetic deck → 12 slides, exact chart values, image slide read |
 | 1 | 1.4 Structured extraction + Numbers tab | ✅ | 17 fields verified on demo deck; both conflicts flagged |
-| 1 | 1.5 Web research agents | ⬜ | |
+| 1 | 1.5 Web research agents | ✅ | Buffer deck: 15 pages, 11 Tavily credits |
 | 1 | 1.6 Claim checker + memo v1 + live deploy | ⬜ | |
 | 2 | 2.1 Auth & teams | ⬜ | |
 | 2 | 2.2 Fund memory (thesis + past memos) | ⬜ | |
@@ -34,7 +34,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 1.5
+**Next session:** 1.6
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -60,6 +60,9 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - **Temporary access (until 2.1):** `lib/access.ts` serves only `teams.is_demo` data via the service role; writes and re-runs need `ALLOW_DEMO_EDITS=1` (local only; the public site is read-only, verified 403). Session 2.1 must replace this with the user session + RLS.
 - Seed: `pnpm demo:seed [--force]` (tsx with `--conditions=react-server` so `server-only` imports resolve) creates team "Northbeam Seed" (is_demo), deal Loadstar Carbon, uploads the deck, runs the pipeline and rewrites `tests/fixtures/loadstar-slides.json`. Demo deal id `3412b776-261c-4c06-b025-c5d471b5d01b`.
 - Demo data: `data/demo/_facts.yaml` is the source of truth (fund, 12 past deals, deck incl. planted traps). `pnpm demo:data` (Gemini, skips existing files unless `--force`) and `pnpm demo:deck` (pdf-lib + sharp, deterministic). All files carry a SYNTHETIC banner.
+- **Research (1.5):** queries are templates from the extraction (no LLM call): 2 per topic (founders, market, competitors, company — one company query uses Tavily's news topic) = 8 basic searches; ≤4 best URLs per topic (score ≥ 0.3, one per host, social sites skipped) → one batched Tavily extract (≤16 URLs ≈ 4 credits). Founder and company pages must name the company (a founder's name alone matched other people with the same name on the synthetic deal). Pages under 400 chars are dropped; text is capped at 8k chars (~5 chunks). Pages saved as `web_page` documents; chunk metadata `{title, url, topic, fetched_at, published}` (Evidence tab reads the `char_start = 0` chunk). Search and pages are cached 7 days in `cache` (`search:<topic>:<n>:<sha>`, `page:<sha>`), so re-runs cost 0 credits. Fallback: Tavily error → Firecrawl search; pages Tavily can't read → Firecrawl scrape (≤3 per run). Credits are counted from Tavily's per-call `usage` (its `/usage` endpoint lags). Gemini URL context fallback not built (not needed so far).
+- **Embedding limit:** Gemini free tier counts **every text** in a batch toward 100/minute. `limitedEmbed` uses its own token bucket (`EMBED_TPM`, default 90) taking one token per text, and waits out a per-minute 429 (up to 65 s). Cache `getMany` reads 50 keys per request (200 overflowed the URL).
+- `pnpm demo:seed` now runs any stage added since the last seed (keeps earlier results); `--from <stage>` re-runs from a stage. The demo deal (synthetic company) gets only market and competitor pages: correct, nothing about a fictional company exists.
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -85,6 +88,13 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 1.5 — Web research (Tavily + cache + Firecrawl fallback) — 2026-12-05, ~1 h
+- Status: ✅
+- Changed: `lib/web/{tavily,firecrawl}.ts`, `lib/search.ts` (cached `webSearch`, `readPages`, spend counting), `lib/pipeline/research.ts` (query plan, URL picking, relevance, save + embed), `research` stage in `runner.ts`, Evidence tab on `/deals/[id]`, `limitedEmbed` + `EMBED_TPM` in `lib/limiter.ts`/`lib/llm.ts`, cache key batch 50, Tavily health shows plan usage, `scripts/seed-demo.ts` (`--from`, runs new stages).
+- Verified: `pnpm test` 91 passed; typecheck, lint, build clean. Live `tests/live/research.test.ts` 3/3 on Buffer's public seed deck (fields entered by hand, no Gemini quota): **15 relevant pages** (3 founders, 4 market, 4 competitors, 4 company) with URLs and chunks, **11 Tavily credits + 1 Firecrawl** on a cold cache; re-run 0 credits. Demo deal: 8 market/competitor pages.
+- Gotchas fixed: embedding 429 (per-text limit), cache URL too long, wrong-person founder pages.
+- Next: 1.6 claim checker (Groq, batches of ~8; web pages first; supported needs a non-deck source; cross-slide conflicts → contradicted) + memo v1 (Gemini Flash, every sentence [S#]) + deploy; 👤 open the live link on a phone.
 
 ### Session 1.4 — Extraction + Numbers tab + pipeline runner — 2026-12-04, ~1.5 h
 - Status: ✅

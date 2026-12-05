@@ -1,6 +1,6 @@
 // Seeds the demo fund team and the Loadstar Carbon deal, uploads the synthetic deck and runs
 // the pipeline stages that exist so far. Idempotent; --force re-runs the analysis.
-// Run: pnpm demo:seed [--force]
+// Run: pnpm demo:seed [--force | --from <stage>]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -13,7 +13,8 @@ const DECK_FILE = "loadstar-carbon-deck.pdf";
 
 async function main() {
   const force = process.argv.includes("--force");
-  const { advance, getRuns, startRun } = await import("../lib/pipeline/runner");
+  const from = process.argv.includes("--from") ? process.argv[process.argv.indexOf("--from") + 1] : undefined;
+  const { advance, getRuns, STAGES, startRun } = await import("../lib/pipeline/runner");
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false },
   });
@@ -59,11 +60,17 @@ async function main() {
 
   // Run
   const runs = await getRuns(db, dealId);
-  const complete = runs.length > 0 && runs.every((r) => r.status === "done");
-  if (force || !complete) {
-    if (force || !runs.length || runs.some((r) => r.status === "error")) {
-      if (force) await db.from("documents").update({ status: "pending" }).eq("id", doc!.id);
+  const done = new Set(runs.filter((r) => r.status === "done").map((r) => r.stage));
+  // A stage added in a later session runs on its own; earlier results are kept.
+  const firstMissing = STAGES.find((s) => !done.has(s.name))?.name;
+  if (force || from || firstMissing) {
+    if (from) {
+      await startRun(db, { teamId, dealId, fromStage: from });
+    } else if (force) {
+      await db.from("documents").update({ status: "pending" }).eq("id", doc!.id);
       await startRun(db, { teamId, dealId });
+    } else if (!runs.some((r) => r.status === "pending")) {
+      await startRun(db, { teamId, dealId, fromStage: firstMissing });
     }
     for (;;) {
       const r = await advance(db, dealId);

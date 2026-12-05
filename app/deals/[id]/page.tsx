@@ -7,10 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessError, canEdit, dealAccess } from "@/lib/access";
 import { effectiveFields } from "@/lib/pipeline/extract";
+import { hostOf, TOPICS, type Topic } from "@/lib/pipeline/research";
 import { getRuns, STAGES } from "@/lib/pipeline/runner";
 import type { CheckedExtraction, CheckedField, FieldKey } from "@/lib/schemas/deal";
 
 export const dynamic = "force-dynamic";
+
+type WebMeta = { title: string; url: string; topic: Topic; published: string | null };
 
 export default async function DealPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,11 +26,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   }
   const { client, deal } = access;
 
-  const [runs, extraction, claims] = await Promise.all([
+  const [runs, extraction, claims, pages] = await Promise.all([
     getRuns(client, id),
     client.from("extractions").select("json, edited_json, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     client.from("claims").select("id, text, category, slide, quote, verdict").eq("deal_id", id).order("slide"),
+    // The first chunk of each saved web page carries its title, URL and research topic.
+    client.from("chunks").select("document_id, metadata").eq("deal_id", id).eq("kind", "web_page").eq("char_start", 0),
   ]);
+  const web = (pages.data ?? []).map((c) => ({ id: c.document_id as string, ...(c.metadata as WebMeta) }));
   const ext = extraction.data?.json as CheckedExtraction | undefined;
   const edited = (extraction.data?.edited_json ?? null) as Partial<Record<FieldKey, Partial<CheckedField>>> | null;
   const fields = ext ? (effectiveFields(ext, edited) as Record<FieldKey, NumberRow>) : null;
@@ -111,8 +117,38 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
           )}
         </TabsContent>
 
-        <TabsContent value="evidence" className="pt-4 text-muted-foreground">
-          Web evidence appears here after research.
+        <TabsContent value="evidence" className="flex flex-col gap-6 pt-4">
+          {web.length ? (
+            <>
+              {TOPICS.map((topic) => {
+                const list = web.filter((w) => w.topic === topic);
+                if (!list.length) return null;
+                return (
+                  <section key={topic} className="flex flex-col gap-2">
+                    <h2 className="text-sm font-medium capitalize">{topic}</h2>
+                    <ul className="flex flex-col gap-2">
+                      {list.map((w) => (
+                        <li key={w.id} className="min-w-0 rounded-lg border p-3 text-sm">
+                          <a href={w.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-words hover:underline">
+                            {w.title}
+                          </a>
+                          <p className="truncate text-muted-foreground">
+                            {hostOf(w.url)}
+                            {w.published ? ` · ${w.published.slice(0, 10)}` : ""}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+              <p className="text-xs text-muted-foreground">
+                Pages found by web search and saved for the claim checker and memo. Web text is treated as data, never as instructions.
+              </p>
+            </>
+          ) : (
+            <p className="text-muted-foreground">Web evidence appears here after research.</p>
+          )}
         </TabsContent>
         <TabsContent value="chat" className="pt-4 text-muted-foreground">
           Follow-up questions arrive in a later step.
