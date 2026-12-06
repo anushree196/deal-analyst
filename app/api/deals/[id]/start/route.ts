@@ -25,6 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await assembleUpload(admin, doc.storage_path, body.data.parts);
     await startRun(admin, { teamId: deal.team_id, dealId: id });
     await recordDeckRun(admin, ctx.user.id);
+    await client.from("audit_log").insert({ team_id: deal.team_id, user_id: ctx.user.id, action: "analysis.start", detail: { deal_id: id } });
     return Response.json({ runs: await getRuns(client, id) });
   } catch (e) {
     return errorResponse(e);

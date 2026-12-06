@@ -225,10 +225,13 @@ describe("pipeline runner", () => {
       { name: "ingest", label: "a", run: async () => ({}) },
       { name: "extract", label: "b", run: async () => { if (fail) throw new Error("model busy"); return {}; } },
     );
-    const { client } = fakeDb({ deals: [{ id: "deal" }] });
+    const { client, tables } = fakeDb({ deals: [{ id: "deal" }], audit_log: [] });
     await startRun(client, { teamId: "team", dealId: "deal" });
     await advance(client, "deal");
-    expect(await advance(client, "deal")).toMatchObject({ state: "ran", stage: "extract", status: "error", error: "model busy" });
+    const failed = await advance(client, "deal");
+    expect(failed).toMatchObject({ state: "ran", stage: "extract", status: "error" });
+    expect((failed as { error: string }).error).toBe("Something went wrong. Retry this step; if it keeps failing, try again later. (model busy)");
+    expect(tables.audit_log).toEqual([expect.objectContaining({ action: "analysis.error", user_id: null, detail: { deal_id: "deal", stage: "extract", error: "model busy" } })]);
     expect(await advance(client, "deal")).toMatchObject({ state: "blocked", stage: "extract" });
 
     fail = false;
@@ -245,6 +248,6 @@ describe("pipeline runner", () => {
     Object.assign(tables.analysis_runs[0], { status: "running", started_at: new Date().toISOString() });
     expect(await advance(client, "deal")).toEqual({ state: "busy", stage: "ingest" });
     tables.analysis_runs[0].started_at = new Date(Date.now() - 10 * 60_000).toISOString();
-    expect(await advance(client, "deal")).toMatchObject({ state: "blocked", error: "Timed out; retry this step" });
+    expect(await advance(client, "deal")).toMatchObject({ state: "blocked", error: expect.stringMatching(/took too long/) });
   });
 });

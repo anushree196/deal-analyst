@@ -3,7 +3,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = /^\/(deals|fund)(\/|$)/;
+const PROTECTED = /^\/(deals|fund|activity)(\/|$)/;
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });

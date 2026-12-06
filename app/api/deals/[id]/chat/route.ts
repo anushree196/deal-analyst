@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { answerQuestion, type ChatTurn } from "@/lib/chat";
 import { dealAccess, errorResponse } from "@/lib/access";
+import { friendlyError } from "@/lib/errors";
 import { recordQuestion, requireQuestionQuota } from "@/lib/quota";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           send({ type: "answer", text: answer.text, sources: answer.sources, removed: answer.removed.length });
         } catch (e) {
           console.error("chat:", e);
-          send({ type: "error", error: "The assistant couldn't answer right now (free model limits). Try again in a minute." });
+          send({ type: "error", error: friendlyError((e as Error).message ?? "", "your question") });
         }
         controller.close();
       },

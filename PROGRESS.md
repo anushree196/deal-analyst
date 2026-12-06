@@ -31,7 +31,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ✅ | Loadstar: fit 5 (climate-India thesis) vs 1 (US fintech); overall 3.2 vs 2.1 |
 | 2 | 2.4 Memo v2 + export | ✅ | demo memo: 0 uncited sentences, 33 sources; .md + print view |
 | 2 | 2.5 Uploads, isolation, follow-up chat | ✅ | demo chat cites Carbonsure / Verdant Ledger memos; outsider tools see nothing; quotas 429 |
-| 3 | 3.1 Audit log, quotas, fallback, errors | ⬜ | |
+| 3 | 3.1 Audit log, quotas, fallback, errors | ✅ | /activity page; friendly step errors; Gemini 429 mid-tool-loop → Groq (test) |
 | 3 | 3.2 Eval set + runner | ⬜ | needs 👤 approve startup list |
 | 3 | 3.3 Fix + harden | ⬜ | needs 👤 spot-check citations |
 | 3 | 3.4 Docs & launch | ⬜ | needs 👤 make repo public |
@@ -39,7 +39,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 3.1
+**Next session:** 3.2
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -111,6 +111,12 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
   - History: last 4 turns, citations stripped. Saved to `messages` for workspace users; demo-viewer chats are not saved. Audit `chat.question`.
   - `withTools` gained `onToolCall` (used for the progress lines).
 - **Question quotas (2.5):** `usage.questions` per user per UTC day: 20 per user, 60 shared by the demo account, 150 site-wide (sum over users). Checked before and counted after each question. `QuotaBanner` (deals list, new deal, Chat tab) shows today's usage and turns amber at a limit.
+- **Ops (3.1):**
+  - **Activity:** `/activity` (nav "Activity") lists the team's latest 100 `audit_log` rows via the user client (RLS), using `lib/audit.ts` labels. Pre-2.1 rows have no user and show "Someone"; the shared demo account shows "A demo visitor", never "You".
+  - **New audit actions:** `analysis.start` (on /start) and `analysis.error` (runner, `user_id` null, raw error ≤300 chars).
+  - **Error states:** `lib/errors.ts` `friendlyError(raw, it)` maps 429/quota, 5xx/overloaded, timeout, network, unreadable file and bad JSON to an actionable line. Run rows store `friendly (short raw hint)`. Chat errors use the same mapping. Added `app/error.tsx` and `app/not-found.tsx`.
+  - **Quotas:** a retry from the first stage counts as a deck run only when the deck isn't read yet (ingest skips read decks). Re-running other stages is free.
+  - **Fallback:** already in `chat()`. The new test shows a tool loop that hits Gemini 429 mid-conversation finishing on Groq with the tool call and result replayed.
 - `pnpm deals:refresh [--deal id] [--dry]` adds newly shipped stages to analysed deals and re-writes their memos (~1 Flash call per deal).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
@@ -140,6 +146,11 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 3.1 — Audit log, quotas, fallback, error states — 2026-12-06, ~40 min
+- Added `/activity`, the `analysis.start`/`analysis.error` audit rows, friendly error messages (pipeline + chat), error and 404 pages, and the retry quota rule.
+- Checked with `pnpm dev`: signed out, `/activity` → 307 to login. As the demo account it lists the chat question, memo export, uploads and number edits with deal links. An unknown page returns 404.
+- Tests: `pnpm test` 154 passed (`tests/ops.test.ts`: error mapping, audit lines, Gemini 429 → Groq inside a tool loop; runner error now friendly + audited).
 
 ### Session 2.5 — Follow-up chat, quotas, isolation — 2026-12-06, ~1 h
 - Built the agentic chat (Chat tab), question quotas and the quota banner. Uploads, privacy notice and the deal isolation tests already existed from 1.6 / 2.1.

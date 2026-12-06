@@ -20,6 +20,9 @@ export async function SiteHeader() {
               <Link href="/fund" className="text-muted-foreground hover:text-foreground">
                 Fund
               </Link>
+              <Link href="/activity" className="text-muted-foreground hover:text-foreground">
+                Activity
+              </Link>
             </>
           )}
         </nav>

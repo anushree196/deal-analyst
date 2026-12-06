@@ -2,6 +2,7 @@
 // Each `advance()` call runs exactly one stage, so every request stays well under Vercel's 300 s.
 // The deal page keeps calling advance until all stages are done.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { runErrorText } from "../errors";
 import { runAnalyse } from "./analyse";
 import { runClaims } from "./claims";
 import { runCompare } from "./compare";
@@ -133,6 +134,8 @@ export type AdvanceResult =
   | { state: "blocked"; stage: string; error: string | null }
   | { state: "finished" };
 
+const TIMED_OUT = "This step took too long and was stopped. Retry it; it usually works the second time.";
+
 /** Run the next pending stage, if no stage is running. */
 export async function advance(client: SupabaseClient, dealId: string): Promise<AdvanceResult> {
   const runs = await getRuns(client, dealId);
@@ -140,8 +143,8 @@ export async function advance(client: SupabaseClient, dealId: string): Promise<A
   if (running) {
     const age = Date.now() - new Date(running.started_at ?? 0).getTime();
     if (age < STALE_MS) return { state: "busy", stage: running.stage };
-    await client.from("analysis_runs").update({ status: "error", error: "Timed out; retry this step", finished_at: new Date().toISOString() }).eq("id", running.id);
-    return { state: "blocked", stage: running.stage, error: "Timed out; retry this step" };
+    await client.from("analysis_runs").update({ status: "error", error: TIMED_OUT, finished_at: new Date().toISOString() }).eq("id", running.id);
+    return { state: "blocked", stage: running.stage, error: TIMED_OUT };
   }
   const failed = runs.find((r) => r.status === "error");
   if (failed) return { state: "blocked", stage: failed.stage, error: failed.error };
@@ -170,8 +173,11 @@ export async function advance(client: SupabaseClient, dealId: string): Promise<A
     if (!after) await client.from("deals").update({ status: "analysed" }).eq("id", dealId);
     return { state: "ran", stage: next.stage, status: "done", next: after };
   } catch (e) {
-    const message = (e as Error).message.slice(0, 500);
+    const raw = (e as Error).message;
+    console.error(`[pipeline] ${next.stage} failed for ${dealId}:`, raw);
+    const message = runErrorText(raw);
     await client.from("analysis_runs").update({ status: "error", error: message, finished_at: new Date().toISOString() }).eq("id", next.id);
+    await client.from("audit_log").insert({ team_id: claimed.team_id, user_id: null, action: "analysis.error", detail: { deal_id: dealId, stage: next.stage, error: raw.slice(0, 300) } });
     return { state: "ran", stage: next.stage, status: "error", error: message, next: null };
   }
 }
