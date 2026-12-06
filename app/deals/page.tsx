@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { canEdit, listDeals, UPLOAD_STALE_MS, type DealRow } from "@/lib/access";
+import { redirect } from "next/navigation";
+import { canWrite, getUserContext, listDeals, UPLOAD_STALE_MS, type DealRow } from "@/lib/access";
 import { RECOMMENDATION_LABELS, type Recommendation } from "@/lib/schemas/memo";
 
 export const dynamic = "force-dynamic";
@@ -9,22 +10,31 @@ export const dynamic = "force-dynamic";
 const stale = (d: DealRow) => d.status === "uploading" && Date.now() - new Date(d.created_at).getTime() > UPLOAD_STALE_MS;
 
 export default async function DealsPage() {
-  const deals = await listDeals();
+  const ctx = await getUserContext();
+  if (!ctx) redirect("/login?next=/deals");
+  const deals = await listDeals(ctx);
+  const writable = canWrite(ctx.team.role);
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Deals</h1>
-          <p className="text-sm text-muted-foreground">Demo fund: Northbeam Seed (synthetic data).</p>
+          <p className="text-sm text-muted-foreground">
+            {ctx.team.is_demo ? `Demo fund: ${ctx.team.name} (synthetic data, read-only).` : ctx.team.name}
+          </p>
         </div>
-        {(canEdit() || process.env.UPLOAD_CODE) && (
+        {writable && (
           <Button asChild>
             <Link href="/deals/new">Analyse a deck</Link>
           </Button>
         )}
       </div>
       {deals.length === 0 ? (
-        <p className="text-muted-foreground">No deals yet.</p>
+        <div className="flex flex-col gap-2 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+          <p>No deals yet.</p>
+          {writable ? <p>Upload a pitch deck to get a cited first-pass memo in a few minutes.</p> : null}
+          {ctx.teams.some((t) => t.is_demo && t.id !== ctx.team.id) ? <p>To see a finished example, switch to the demo fund in the header.</p> : null}
+        </div>
       ) : (
         <ul className="divide-y rounded-lg border">
           {deals.map((d) => (

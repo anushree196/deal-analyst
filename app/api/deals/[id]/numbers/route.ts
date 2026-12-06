@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dealAccess, errorResponse, requireEdit } from "@/lib/access";
+import { dealAccess, errorResponse, requireWrite } from "@/lib/access";
 import { parseNumber } from "@/lib/numbers";
 import { FIELD_KEYS } from "@/lib/schemas/deal";
 
@@ -18,9 +18,9 @@ const Body = z.union([
 // Edit one number on the Numbers tab. Stored in extractions.edited_json; later stages use it.
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    requireEdit();
     const { id } = await params;
-    const { client, deal } = await dealAccess(id);
+    const { ctx, client, deal, role } = await dealAccess(id);
+    requireWrite(role);
     const parsed = Body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return Response.json({ error: "Invalid edit" }, { status: 400 });
     const body = parsed.data;
@@ -51,6 +51,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (ue) throw new Error(ue.message);
     await client.from("audit_log").insert({
       team_id: deal.team_id,
+      user_id: ctx.user.id,
       action: "numbers.edit",
       detail: { deal_id: id, field: body.field, before, after: "reset" in body ? null : body.value_text },
     });

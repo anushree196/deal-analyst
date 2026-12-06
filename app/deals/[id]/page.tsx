@@ -6,7 +6,7 @@ import { MemoView } from "@/components/memo-view";
 import { ProgressSteps, type StepRun } from "@/components/progress-steps";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AccessError, canEdit, dealAccess } from "@/lib/access";
+import { AccessError, canWrite, dealAccess } from "@/lib/access";
 import { citedIds } from "@/lib/citations";
 import { effectiveFields } from "@/lib/pipeline/extract";
 import { hostOf, TOPICS, type Topic } from "@/lib/pipeline/research";
@@ -34,7 +34,8 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     if (e instanceof AccessError) notFound();
     throw e;
   }
-  const { client, deal } = access;
+  const { client, deal, role } = access;
+  const writable = canWrite(role);
 
   const [runs, extraction, claims, pages, memoRow] = await Promise.all([
     getRuns(client, id),
@@ -72,7 +73,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         dealId={id}
         stages={STAGES.map(({ name, label }) => ({ name, label }))}
         initialRuns={runs.map(({ stage, status, error }) => ({ stage, status, error }) as StepRun)}
-        canRetry={canEdit()}
+        canRetry={writable}
       />
 
       <Tabs defaultValue={memo ? "memo" : "numbers"}>
@@ -157,7 +158,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
                   </ul>
                 </div>
               )}
-              <NumbersTable dealId={id} fields={fields} extracted={ext.fields} editable={canEdit()} />
+              <NumbersTable dealId={id} fields={fields} extracted={ext.fields} editable={writable} />
               <p className="text-xs text-muted-foreground">
                 Every value comes from the deck with its slide and quote. Quotes are checked against the slide text; edited values are used in later steps.
               </p>

@@ -1,9 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { canUpload } from "@/lib/access";
+import { describe, expect, it } from "vitest";
 import { assembleUpload, joinParts, partPath } from "@/lib/upload";
-
-afterEach(() => vi.unstubAllEnvs());
 
 function fakeStorage(files: Map<string, Uint8Array>) {
   const bucket = {
@@ -39,15 +36,5 @@ describe("chunked deck upload", () => {
   it("says which piece is missing", async () => {
     const files = new Map([["t/d/deck.pdf.part00", new Uint8Array([1])]]);
     await expect(assembleUpload(fakeStorage(files), "t/d/deck.pdf", 2)).rejects.toThrow("Upload piece 2 of 2 is missing");
-  });
-});
-
-describe("access code", () => {
-  it("ignores spaces and newlines around the code (env value or phone keyboard)", () => {
-    vi.stubEnv("ALLOW_DEMO_EDITS", "");
-    vi.stubEnv("UPLOAD_CODE", "blue river 42\n");
-    expect(canUpload(" blue river 42 ")).toBe(true);
-    expect(canUpload("Blue river 42")).toBe(false); // still case-sensitive
-    expect(canUpload("   ")).toBe(false);
   });
 });

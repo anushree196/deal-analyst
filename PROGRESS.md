@@ -8,7 +8,13 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-- Nothing pending. (1.6 phone check passed 2026-12-06: Northstar diligence deck uploaded from a phone → cited memo in ~5 min.)
+Not blocking 2.2. "Try the demo" already works on the live site with no setup. Email sign-in on the live site needs steps 1–3:
+
+1. **Supabase → Authentication → URL Configuration:** set **Site URL** = `https://firstread-deal-analyst.vercel.app`. Add **Redirect URLs** `https://firstread-deal-analyst.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`. Without these, links bounce to the wrong place.
+2. **Supabase → Authentication → Emails → Magic Link** template: change the link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email`. The link then works when opened in a different browser or app from the one that asked for it, as phone mail apps do. The default link also works, but only in the same browser.
+3. **Email for other people:** Supabase's built-in email only sends to members of your Supabase org, and only a few an hour. To let anyone sign in, add free custom SMTP (Brevo free: 300/day, no card). Create an account → SMTP & API → SMTP key, then enter it under Supabase → Authentication → Emails → SMTP Settings (sender e.g. `no-reply@<your verified address>`). Until then, sign in with your own email.
+4. **Vercel → Settings → Environment Variables:** delete `UPLOAD_CODE` and `UPLOAD_DAILY_LIMIT` (no longer used). Optional: `DEMO_USER_EMAIL` (default `demo.viewer@example.com`), `USER_DAILY_DECKS` (default 2) and `GLOBAL_DAILY_DECKS` (default 10). Redeploy after.
+5. After 1–3, check: sign in with your email on your phone. You should land in an empty "My workspace", then upload a deck there.
 
 ## Status
 
@@ -20,7 +26,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 1 | 1.4 Structured extraction + Numbers tab | ✅ | 17 fields verified on demo deck; both conflicts flagged |
 | 1 | 1.5 Web research agents | ✅ | Buffer deck: 15 pages, 11 Tavily credits |
 | 1 | 1.6 Claim checker + memo v1 + live deploy | ✅ | phone upload → cited memo in ~5 min; contradictions flagged |
-| 2 | 2.1 Auth & teams | ⬜ | |
+| 2 | 2.1 Auth & teams | ✅ | new user → empty workspace; demo viewer 403 on upload (live + e2e) |
 | 2 | 2.2 Fund memory (thesis + past memos) | ⬜ | |
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ⬜ | |
 | 2 | 2.4 Memo v2 + export | ⬜ | |
@@ -33,7 +39,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 2.1
+**Next session:** 2.2
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -56,7 +62,17 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - **Gemini model chain:** `GEMINI_FALLBACK_MODEL` is a comma list tried in order before Groq; a model that returns 429 with a long retry delay (daily quota) is skipped until then (in-memory, per instance). Health now spends ≤1 lite generation per hour per instance; main model gets a metadata lookup only.
 - **Extraction (1.4):** runs on stored slide text with the **lite** model (not the PDF). Gemini rejected the full keyed schema ("too many states"), so the model returns a compact list `fields: [{key, …}]` without per-property descriptions (guidance lives in the prompt) and `fromModel()` converts it. Keep model-facing schemas small. Grounding (`lib/grounding.ts`) is deterministic: normalised substring, else best token-window score; ≥0.9 verified, ≥0.6 partial, else look on other slides (wrong_slide) or not_found; also checks the value's digits appear in the quote. Bad grounding lowers confidence. Cross-slide conflicts (same field, different number) become claims for the checker. Edits live in `extractions.edited_json`; `effectiveFields()` merges them.
 - **Runner:** one `analysis_runs` row per stage; `advance()` claims the next pending row with a conditional update and runs exactly one stage; a "running" row older than 6 min becomes an error; `startRun(fromStage)` retries. Ingest skips decks already `ready`. Add later stages to `STAGES` in `lib/pipeline/runner.ts`.
-- **Temporary access (until 2.1):** `lib/access.ts` serves only `teams.is_demo` data via the service role; writes and re-runs need `ALLOW_DEMO_EDITS=1` (local only; the public site is read-only, verified 403). Session 2.1 must replace this with the user session + RLS.
+- **Auth (2.1):**
+  - **Clients:** `@supabase/ssr` cookie sessions. `lib/supabase/server.ts` is the user client; `middleware.ts` refreshes the session and sends signed-out `/deals*` visitors to `/login?next=`.
+  - **Routes:** `/auth/login` (POST, `signInWithOtp`, server-side so the browser never calls supabase.co), `/auth/callback` (`token_hash` or PKCE `code`), `/auth/demo`, `/auth/signout`, `/auth/team` (switch workspace; `da_team` cookie, re-checked against memberships by `pickTeam`). The post-login `next` must be a same-site path (`safeNext`).
+  - **First login:** `ensureWorkspace` creates "My workspace" via `create_team` as the user (they become owner) and adds viewer rows on every demo team via the service role. It also runs lazily from `getUserContext`.
+  - **Demo account:** "Try the demo" = admin `generateLink` for `DEMO_USER_EMAIL` (created on first use), then `verifyOtp` server-side. No password and no email sent. It is forced to viewer-only on every sign-in. Use `type: "email"` in `verifyOtp`: the first link for a new user is a signup token and fails with `magiclink`.
+- **Access (2.1):**
+  - `lib/access.ts` `getUserContext` (React `cache`) returns user, teams, active team and role. Pages read through the user client, so RLS scopes everything. `dealAccess` returns `{ctx, client, admin, deal, role}`.
+  - Pipeline, storage and quota writes use `admin`, but only after `requireWrite(role)`.
+  - Viewers calling `/advance` get progress only (never run a stage).
+  - `UPLOAD_CODE` and `ALLOW_DEMO_EDITS` were removed.
+- **Deck quotas (2.1):** `lib/quota.ts`. `USER_DAILY_DECKS` (2) and `GLOBAL_DAILY_DECKS` (10) per UTC day, in `usage` / `usage_global`. Checked when a deal is created and again at `/start`; counted at `/start`, so abandoned uploads are free. Read-then-write (not atomic) is accepted at this scale. Retries don't count yet (3.1).
 - Seed: `pnpm demo:seed [--force]` (tsx with `--conditions=react-server` so `server-only` imports resolve) creates team "Northbeam Seed" (is_demo), deal Loadstar Carbon, uploads the deck, runs the pipeline and rewrites `tests/fixtures/loadstar-slides.json`. Demo deal id `3412b776-261c-4c06-b025-c5d471b5d01b`.
 - Demo data: `data/demo/_facts.yaml` is the source of truth (fund, 12 past deals, deck incl. planted traps). `pnpm demo:data` (Gemini, skips existing files unless `--force`) and `pnpm demo:deck` (pdf-lib + sharp, deterministic). All files carry a SYNTHETIC banner.
 - **Research (1.5):** queries are templates from the extraction (no LLM call): 2 per topic (founders, market, competitors, company — one company query uses Tavily's news topic) = 8 basic searches; ≤4 best URLs per topic (score ≥ 0.3, one per host, social sites skipped) → one batched Tavily extract (≤16 URLs ≈ 4 credits). Founder and company pages must name the company (a founder's name alone matched other people with the same name on the synthetic deal). Pages under 400 chars are dropped; text is capped at 8k chars (~5 chunks). Pages saved as `web_page` documents; chunk metadata `{title, url, topic, fetched_at, published}` (Evidence tab reads the `char_start = 0` chunk). Search and pages are cached 7 days in `cache` (`search:<topic>:<n>:<sha>`, `page:<sha>`), so re-runs cost 0 credits. Fallback: Tavily error → Firecrawl search; pages Tavily can't read → Firecrawl scrape (≤3 per run). Credits are counted from Tavily's per-call `usage` (its `/usage` endpoint lags). Gemini URL context fallback not built (not needed so far).
@@ -64,7 +80,7 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - `pnpm demo:seed` now runs any stage added since the last seed (keeps earlier results); `--from <stage>` re-runs from a stage. The demo deal (synthetic company) gets only market and competitor pages: correct, nothing about a fictional company exists.
 - **Claim checker (1.6):** per claim, `hybrid_search` (no rerank, to save Groq tokens) for 3 web passages + 2 other slides (the claim's own slide excluded); batches of 6 on Groq `gpt-oss-120b` (~4k tokens, under its 8k tokens/min), Gemini lite if Groq fails (`chat()` now falls back groq → gemini lite; rerank opts out with `fallback: false`). Code enforces: supported needs a non-deck source; any verdict but unverifiable needs a cited source; otherwise downgraded. Model verdicts are matched by `claim_id`, or by order when counts match (gpt-oss echoed the claim text as the id). Cross-slide conflicts are claims with category `consistency`, verdict `contradicted` set at extraction (no model call); the checker skips them. Multi-row inserts must give every row the same keys (supabase-js fills missing keys with null).
 - **Memo v1 (1.6):** Flash (`tier: main`) writes only prose fields (`MemoDraftSchema`); the snapshot table, claims table and sources are built in code from extraction/claims, so numbers never come from free text. `SourceRegistry` numbers slides first, then web passages (4 hybrid searches by topic), then claim evidence; prose citations to unknown ids are removed and reported; `validateCitations` flags uncited sentences with numbers (warnings shown above the memo). memos.sources = `{items, warnings, model}`. Team section always ends with the PLAN §8 disclaimer. Recommendation varies run to run (dig deeper vs pass on the demo; temperature 0.2).
-- **Uploads before sign-in:** `/deals/new` → `POST /api/deals` (needs `ALLOW_DEMO_EDITS` or `UPLOAD_CODE`, both sides trimmed; `UPLOAD_DAILY_LIMIT` per 24 h, default 3, unfinished uploads don't count) creates deal + document → the browser PUTs the file in 3 MB pieces to `/api/deals/[id]/upload?part=n` (same origin; under Vercel's 4.5 MB body limit) → `POST /api/deals/[id]/start` joins the pieces in storage (`lib/upload.ts`) and starts the run. **The browser never calls supabase.co**: a direct signed-URL upload from a phone in India never arrived (supabase.co has been blocked by some Indian ISPs). Deals stuck in `uploading` > 15 min show "upload failed". Uploaded deals land in the demo team and are public until 2.1 (stated in the privacy notice).
+- **Uploads:** `/deals/new` → `POST /api/deals` (signed-in owner/member of the active workspace; was code-gated before 2.1) creates deal + document → the browser PUTs the file in 3 MB pieces to `/api/deals/[id]/upload?part=n` (same origin; under Vercel's 4.5 MB body limit) → `POST /api/deals/[id]/start` joins the pieces in storage (`lib/upload.ts`) and starts the run. **The browser never calls supabase.co**: a direct signed-URL upload from a phone in India never arrived (supabase.co has been blocked by some Indian ISPs). Deals stuck in `uploading` > 15 min show "upload failed". Uploads go to the user's active workspace. The Northstar deal uploaded before 2.1 stays in the demo team.
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -83,6 +99,8 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - Local machine: system `node` is v16 (too old for Next 15). Node 20.19.3 is in nvm (`%APPDATA%\nvm\v20.19.3`) and pnpm 9.15.9 is in `~/.local/pnpm`; see CLAUDE.md for the PATH line. `corepack enable` fails (no write access to the nvm folder). Running `nvm use 20.19.3` in an admin terminal would make Node 20 the default.
 - Live tests live in `tests/live/` (shared helpers in `tests/live/setup.ts`, which loads `.env.local`); `pnpm test:live` runs them one file at a time. `pnpm test` excludes them.
 - **New Supabase projects don't auto-grant tables created by migrations to anon/authenticated/service_role** ("permission denied for table …", even with the service key). Every new table needs explicit grants — see `20261204000004_grants.sql` (default privileges now cover service_role + sequences; still grant `authenticated` per table).
+- Every signed-in user is a viewer on the demo team, so they can list its memberships (user UUIDs only, no emails). Tighten the memberships select policy if that matters (needs a migration).
+- Supabase's built-in email only reaches org members and is rate-limited: public magic-link sign-in needs custom SMTP (👤 step 3).
 - Supabase CLI: use `npx -y supabase@3.5.0 …` (not a dependency, keeps Vercel installs lean). Remote commands need `--remote`; `db push --remote` needs the person's OK (`--yes` only after they approve). `db query --remote --read-only "<sql>"` is handy for inspection.
 
 ## Eval results
@@ -90,6 +108,16 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 2.1 — Auth & teams — 2026-12-06, ~1 h
+- Built magic-link sign-in and the "Try the demo" viewer account. Each user gets a personal workspace and read-only demo access, with a header workspace switcher. Access now runs on user sessions + RLS, with per-user and site-wide daily deck limits. The temporary code gate is gone.
+- Tests: `pnpm test` 110 passed (new `tests/auth.test.ts`: roles, `pickTeam`, `safeNext`, demo email, quotas). New live `tests/live/auth.test.ts` (3/3): a new user via a real magic-link token gets 1 owned empty team plus a viewer seat on the demo; RLS blocks inserting into the demo; the demo account is viewer-only and its deal insert and storage upload are refused. `rls.test.ts` 9/9 still passes.
+- E2E on `pnpm dev` with curl:
+  - Signed out: `/deals` → 307 `/login`; API → 401.
+  - Demo: sees Loadstar + Northstar, no upload button, `POST /api/deals` → 403, memo page loads.
+  - New user: `/auth/callback?token_hash=` → empty "My workspace"; upload create → 200.
+  - Bad token → `/login?error=`; `next=//evil.example` → `/deals`. Test user deleted.
+- Build and lint clean. Live email sending is untested (needs the 👤 Supabase URL and SMTP steps).
 
 ### Session 1.6c — phone check passed — 2026-12-06
 - 👤 uploaded the synthetic Northstar Grid diligence pack (21 slides) from a phone: all 5 stages done in ~5 min; memo "Pass"; ARR, growth, NRR, CAC and runway flagged contradicted with slides; market cited from a real report. Fixed: snapshot showed duplicate chips and listed same-value repeats as conflicts. Not caught (no extraction field for them): AI margin 54% vs 29.8%, pipeline 7.8x vs 3.0x — consider in 2.3/3.3.

@@ -1,16 +1,21 @@
-// TEMPORARY access layer until sign-in lands (session 2.1).
-// Pages and API routes serve only demo teams (teams.is_demo) through the service-role client,
-// and anything that writes or spends model quota is off unless ALLOW_DEMO_EDITS=1 (local dev).
-// Session 2.1 replaces this with the signed-in user's client so RLS does the scoping.
+// Who is asking, and what may they do? Pages and API routes read through the signed-in user's
+// Supabase client, so RLS limits them to their own teams. The pipeline writes with the
+// service-role client, but only after a check here has passed.
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { cache } from "react";
+import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "./supabase/admin";
+import { supabaseServer } from "./supabase/server";
+import { ensureWorkspace, isDemoViewer } from "./workspace";
+import { canWrite, pickTeam, TEAM_COOKIE, type Role, type Team } from "./teams";
+
+export { canWrite, pickTeam, TEAM_COOKIE, type Role, type Team };
 
 export class AccessError extends Error {
   constructor(
     message: string,
-    public status: 400 | 403 | 404 | 429,
+    public status: 400 | 401 | 403 | 404 | 429,
   ) {
     super(message);
   }
@@ -26,66 +31,80 @@ export interface DealRow {
   geography: string | null;
   status: string;
   recommendation: string | null;
+  created_by: string | null;
   created_at: string;
 }
 
-export async function demoTeamIds(client: SupabaseClient = supabaseAdmin()): Promise<string[]> {
-  const { data, error } = await client.from("teams").select("id").eq("is_demo", true);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((t) => t.id);
+export interface UserContext {
+  client: SupabaseClient;
+  user: { id: string; email: string | null };
+  teams: Team[];
+  team: Team;
+  demoViewer: boolean;
 }
 
-export async function listDeals(): Promise<DealRow[]> {
-  const client = supabaseAdmin();
-  const teams = await demoTeamIds(client);
-  if (!teams.length) return [];
-  const { data, error } = await client.from("deals").select("*").in("team_id", teams).order("created_at", { ascending: false });
+/** The signed-in user, their teams and the active one; null when signed out. Cached per request. */
+export const getUserContext = cache(async (): Promise<UserContext | null> => {
+  const client = await supabaseServer();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (!user) return null;
+
+  const demoViewer = isDemoViewer(user.email);
+  let teams = await loadTeams(client, user.id);
+  // First visit (or a sign-in path that skipped /auth/callback): set up the workspace now.
+  if (!demoViewer && !teams.some((t) => t.role === "owner" && !t.is_demo)) {
+    await ensureWorkspace(client, supabaseAdmin(), user.id);
+    teams = await loadTeams(client, user.id);
+  }
+  if (!teams.length) return null;
+  const store = await cookies();
+  return { client, user: { id: user.id, email: user.email ?? null }, teams, team: pickTeam(teams, store.get(TEAM_COOKIE)?.value), demoViewer };
+});
+
+async function loadTeams(client: SupabaseClient, userId: string): Promise<Team[]> {
+  const { data, error } = await client.from("memberships").select("role, teams(id, name, is_demo, created_at)").eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  return (data ?? [])
+    .map((m) => {
+      const t = m.teams as unknown as { id: string; name: string; is_demo: boolean; created_at: string } | null;
+      return t ? { id: t.id, name: t.name, is_demo: t.is_demo, created_at: t.created_at, role: m.role as Role } : null;
+    })
+    .filter((t): t is Team => t !== null);
+}
+
+export async function requireUser(): Promise<UserContext> {
+  const ctx = await getUserContext();
+  if (!ctx) throw new AccessError("Sign in first", 401);
+  return ctx;
+}
+
+export function requireWrite(role: Role) {
+  if (!canWrite(role)) throw new AccessError("This workspace is read-only for you", 403);
+}
+
+/** Deals in the active workspace. */
+export async function listDeals(ctx: UserContext): Promise<DealRow[]> {
+  const { data, error } = await ctx.client.from("deals").select("*").eq("team_id", ctx.team.id).order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as DealRow[];
 }
 
-export async function dealAccess(dealId: string): Promise<{ client: SupabaseClient; deal: DealRow }> {
+/**
+ * A deal the user can see (RLS decides), with their role on its team. `client` reads as the
+ * user; `admin` is for pipeline work and storage once the caller has checked the role.
+ */
+export async function dealAccess(dealId: string): Promise<{ ctx: UserContext; client: SupabaseClient; admin: SupabaseClient; deal: DealRow; role: Role }> {
+  const ctx = await requireUser();
   if (!/^[0-9a-f-]{36}$/i.test(dealId)) throw new AccessError("Deal not found", 404);
-  const client = supabaseAdmin();
-  const teams = await demoTeamIds(client);
-  const { data, error } = await client.from("deals").select("*").eq("id", dealId).in("team_id", teams).maybeSingle();
+  const { data, error } = await ctx.client.from("deals").select("*").eq("id", dealId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new AccessError("Deal not found", 404);
-  return { client, deal: data as DealRow };
-}
-
-export function canEdit(): boolean {
-  return process.env.ALLOW_DEMO_EDITS === "1";
-}
-
-export function requireEdit() {
-  if (!canEdit()) throw new AccessError("The public demo is read-only", 403);
-}
-
-/**
- * Uploads spend Flash quota (20/day), so until sign-in they need ALLOW_DEMO_EDITS (local) or the
- * UPLOAD_CODE shared by the owner, and the demo workspace takes at most UPLOAD_DAILY_LIMIT a day.
- */
-export function canUpload(code: string | null | undefined): boolean {
-  if (canEdit()) return true;
-  // Trim both: a pasted env value or a phone keyboard easily adds a space or newline.
-  const expected = process.env.UPLOAD_CODE?.trim();
-  code = code?.trim();
-  if (!expected || !code) return false;
-  const h = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(h(code), h(expected));
-}
-
-export function requireUpload(code: string | null | undefined) {
-  if (!canUpload(code)) throw new AccessError(process.env.UPLOAD_CODE ? "Wrong access code" : "Uploads are switched off on the public demo", 403);
-}
-
-/** The workspace uploads go to until sign-in: the first demo team. */
-export async function uploadTeamId(client: SupabaseClient = supabaseAdmin()): Promise<string> {
-  const { data, error } = await client.from("teams").select("id").eq("is_demo", true).order("created_at").limit(1).maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("No demo workspace; run pnpm demo:seed");
-  return data.id;
+  const deal = data as DealRow;
+  const role = ctx.teams.find((t) => t.id === deal.team_id)?.role;
+  if (!role) throw new AccessError("Deal not found", 404);
+  return { ctx, client: ctx.client, admin: supabaseAdmin(), deal, role };
 }
 
 /** A deal still "uploading" after this long was abandoned (the browser never finished). */
@@ -93,20 +112,6 @@ export const UPLOAD_STALE_MS = 15 * 60 * 1000;
 
 /** Bytes per upload request: under Vercel's 4.5 MB request body limit. */
 export const UPLOAD_CHUNK_BYTES = 3 * 1024 * 1024;
-
-export async function requireUploadQuota(client: SupabaseClient, teamId: string) {
-  const limit = Number(process.env.UPLOAD_DAILY_LIMIT ?? 3);
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  // Uploads that never finished don't count.
-  const { count, error } = await client
-    .from("deals")
-    .select("id", { count: "exact", head: true })
-    .eq("team_id", teamId)
-    .neq("status", "uploading")
-    .gte("created_at", since);
-  if (error) throw new Error(error.message);
-  if ((count ?? 0) >= limit) throw new AccessError(`Daily limit reached (${limit} decks per day on the free tier). Try again tomorrow.`, 429);
-}
 
 /** JSON error response for route handlers. */
 export function errorResponse(e: unknown): Response {

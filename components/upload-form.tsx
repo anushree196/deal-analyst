@@ -21,7 +21,7 @@ async function call(url: string, init: RequestInit): Promise<Record<string, unkn
   return body;
 }
 
-export function UploadForm({ needsCode }: { needsCode: boolean }) {
+export function UploadForm() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -33,11 +33,10 @@ export function UploadForm({ needsCode }: { needsCode: boolean }) {
     // Read the inputs at submit time: autofilled values don't always reach React state.
     const form = new FormData(e.currentTarget);
     const company = String(form.get("company") ?? "").trim();
-    const code = String(form.get("code") ?? "").trim() || undefined;
     setError(null);
     try {
       setStatus("Creating the deal…");
-      const created = await call("/api/deals", { method: "POST", body: JSON.stringify({ company, filename: file.name, size: file.size, code }) });
+      const created = await call("/api/deals", { method: "POST", body: JSON.stringify({ company, filename: file.name, size: file.size }) });
       const dealId = created.dealId as string;
       const chunk = created.chunkBytes as number;
       const parts = created.parts as number;
@@ -47,13 +46,13 @@ export function UploadForm({ needsCode }: { needsCode: boolean }) {
         setStatus(parts > 1 ? `Uploading the deck (${i + 1}/${parts})…` : "Uploading the deck…");
         await call(`/api/deals/${dealId}/upload?part=${i}`, {
           method: "PUT",
-          headers: { "content-type": "application/octet-stream", ...(code ? { "x-upload-code": code } : {}) },
+          headers: { "content-type": "application/octet-stream" },
           body: file.slice(i * chunk, (i + 1) * chunk),
         });
       }
 
       setStatus("Starting the analysis…");
-      await call(`/api/deals/${dealId}/start`, { method: "POST", body: JSON.stringify({ code, parts }) });
+      await call(`/api/deals/${dealId}/start`, { method: "POST", body: JSON.stringify({ parts }) });
       router.push(`/deals/${dealId}`);
     } catch (err) {
       setError((err as Error).message);
@@ -71,14 +70,6 @@ export function UploadForm({ needsCode }: { needsCode: boolean }) {
         Pitch deck (PDF or PPTX, up to 50 MB)
         <Input required type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
-      {needsCode && (
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Access code
-          {/* new-password stops browsers filling in an old saved code */}
-          <Input name="code" required type="password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-          <span className="text-xs font-normal text-muted-foreground">Uploads are limited while the free demo has no sign-in.</span>
-        </label>
-      )}
       <Button type="submit" disabled={!!status || !file}>
         {status ? (
           <>

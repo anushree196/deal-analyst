@@ -195,18 +195,3 @@ describe("memo assembly", () => {
     expect(m.body).toContain("[S4]");
   });
 });
-
-describe("upload access", () => {
-  it("needs the local flag or the shared code", async () => {
-    const { canUpload } = await import("@/lib/access");
-    vi.stubEnv("ALLOW_DEMO_EDITS", "");
-    vi.stubEnv("UPLOAD_CODE", "");
-    expect(canUpload("anything")).toBe(false);
-    vi.stubEnv("UPLOAD_CODE", "open-sesame");
-    expect(canUpload("wrong")).toBe(false);
-    expect(canUpload(undefined)).toBe(false);
-    expect(canUpload("open-sesame")).toBe(true);
-    vi.stubEnv("ALLOW_DEMO_EDITS", "1");
-    expect(canUpload(undefined)).toBe(true);
-  });
-});
