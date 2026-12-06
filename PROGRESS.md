@@ -29,7 +29,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 | 2 | 2.1 Auth & teams | ✅ | new user → empty workspace; demo viewer 403 on upload (live + e2e) |
 | 2 | 2.2 Fund memory (thesis + past memos) | ✅ | Loadstar → Haulwise / Carbonsure; robots → Tarmac; drayage → Portside |
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ✅ | Loadstar: fit 5 (climate-India thesis) vs 1 (US fintech); overall 3.2 vs 2.1 |
-| 2 | 2.4 Memo v2 + export | ⬜ | |
+| 2 | 2.4 Memo v2 + export | ✅ | demo memo: 0 uncited sentences, 33 sources; .md + print view |
 | 2 | 2.5 Uploads, isolation, follow-up chat | ⬜ | |
 | 3 | 3.1 Audit log, quotas, fallback, errors | ⬜ | |
 | 3 | 3.2 Eval set + runner | ⬜ | needs 👤 approve startup list |
@@ -39,7 +39,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 2.4
+**Next session:** 2.5
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -98,6 +98,13 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
   - **Overall** = thesis-weighted mean over the scored dimensions, null if fewer than 3 are scored.
   - **Storage:** `analyses` rows per dimension (`sources` = `DimensionDetail`: cited sources with local S# ids, strengths, gaps, criteria, adjustments) plus `overall` (`OverallDetail`). Shown on the new **Scores** tab.
   - `dropUnknownCitations` now also removes the space left before punctuation.
+- **Memo v2 (2.4):**
+  - **Built in code:** scores table + overall (thesis weights), thesis-fit criteria table, similar past deals (Groq reason + past-memo source), snapshot and claims tables. Agent-local S# ids are remapped into the memo registry (`remapCitations`).
+  - **Prose:** Flash gets the scores, fit and past deals and must cite.
+  - **Uncited sentences:** `repairCitations` makes one Flash-Lite call that gives them sources or marks them unsupported. Anything still uncited is removed (`dropUncited`). Sentences that say "not enough evidence"/"unverifiable" and questions are exempt. App-computed notes (overall, caps, team disclaimer) are `>` note lines. `memos.sources.uncited` records the count (0).
+  - `sentences()` no longer splits at "vs.", "e.g.", etc.
+- **Export (2.4):** `GET /api/deals/[id]/memo` → `.md` with the cited sources appended (audit `memo.export`); `/deals/[id]/print` → print / save as PDF (header hidden in print).
+- `pnpm deals:refresh [--deal id] [--dry]` adds newly shipped stages to analysed deals and re-writes their memos (~1 Flash call per deal).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -126,6 +133,10 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 2.4 — Memo v2 + export — 2026-12-06, ~1 h
+- Built memo v2 (scores, thesis fit, past deals, citation repair + uncited filter) and the `.md` export + print view. Re-ran the Loadstar memo: recommendation Pass, citing the red flag, unverified traction and the slide-12 injection; 0 uncited sentences (checked on the downloaded file). The first try showed that dropping uncited sentences can delete the recommendation reason, hence the repair call. Refreshed the two Northstar deals (`pnpm deals:refresh`).
+- Tests: `pnpm test` 128 passed (memo v2 tables with remapped ids, 0 uncited; repair call; abbreviation split; export format and file name).
 
 ### Session 2.3 — Analysis agents + thesis-weighted scoring — 2026-12-06, ~1 h
 - Built the 5 agents, bias rules + filter, score caps, weighted overall, the `analyse` stage and the Scores tab (criteria table for fit, chips per card). Demo deal re-scored with the Northbeam thesis: overall 2.7, fit capped at 2 (red flag: deck numbers don't reconcile).

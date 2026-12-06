@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "demo:deck": "tsx scripts/build-demo-deck.ts",
     "demo:data": "tsx scripts/generate-demo-data.ts",
-    "demo:seed": "tsx --conditions=react-server scripts/seed-demo.ts"
+    "demo:seed": "tsx --conditions=react-server scripts/seed-demo.ts",
+    "deals:refresh": "tsx --conditions=react-server scripts/refresh-deals.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.7.0",

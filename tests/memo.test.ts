@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryCacheStore, setCacheStore } from "@/lib/cache";
-import { citedIds, dropUnknownCitations, sentences, splitCitations, validateCitations } from "@/lib/citations";
+import { citedIds, dropUnknownCitations, sentences, splitCitations, uncitedSentences, validateCitations } from "@/lib/citations";
 import { checkClaims, enforceRules } from "@/lib/pipeline/claims";
 import { assembleMemo, buildRegistry, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
 import { TEAM_DISCLAIMER } from "@/lib/prompts/memo";
@@ -180,7 +180,47 @@ describe("memo assembly", () => {
     expect(md.indexOf("❌ Contradicted")).toBeLessThan(md.indexOf("❔ Unverifiable")); // contradicted first
     expect(md).toContain(TEAM_DISCLAIMER);
     expect(md).not.toContain("S42");
-    expect(warnings).toEqual(["Removed a citation to unknown source S42", 'Uncited sentence with a number: "It has 23 customers."']);
+    expect(warnings).toEqual(["Removed a citation to unknown source S42", 'Removed an uncited sentence: "It has 23 customers."']);
+    expect(md).not.toContain("It has 23 customers");
+  });
+
+  it("v2: scores, thesis fit and past deals built in code with remapped ids; 0 uncited sentences", () => {
+    const i = inputs();
+    i.scores = [
+      { dimension: "team", score: 4, confidence: "medium", summary: "CEO ran freight ops for 8 years [S1]. Strong hire.", detail: { sources: [{ id: "S1", kind: "slide", title: "Slide 7", slide: 7, text: "team" }], strengths: [], gaps: [] } },
+      {
+        dimension: "thesis_fit",
+        score: 2,
+        confidence: "medium",
+        summary: "Fits the focus [S2] but numbers don't reconcile [S1].",
+        detail: {
+          sources: [
+            { id: "S1", kind: "slide", title: "Slide 11", slide: 11, text: "ARR $520k" },
+            { id: "S2", kind: "thesis", title: "Acme thesis", text: "Climate software" },
+          ],
+          strengths: [],
+          gaps: [],
+          criteria: [{ criterion: "Numbers reconcile", type: "red_flag", status: "yes", note: "ARR differs [S1]" }],
+          adjustments: ["Capped at 2: thesis red flag present (Numbers reconcile)."],
+        },
+      },
+    ];
+    i.overall = { overall: 3.1, weights: { team: 0.25, market: 0.2, product: 0.15, traction: 0.25, thesis_fit: 0.15 }, used: { team: 0.25, thesis_fit: 0.15 }, thesis: "Acme" };
+    i.pastDeals = [{ documentId: "m1", title: "Haulwise — investment memo", company: "Haulwise", kind: "past_memo", date: "2025-03-10", decision: "invested", section: "Summary", passage: "Freight visibility", score: 1, reason: "Same Indian freight shippers." }];
+    const built = buildRegistry(i);
+    const { body: md, uncited } = assembleMemo(i, draft, built);
+
+    const thesisId = built.reg.list().find((s) => s.kind === "thesis")!.id;
+    const pastId = built.pastIds[0];
+    expect(md).toContain("> **Overall: 3.1/5**, weighted by the Acme thesis");
+    expect(md).toContain("| Team | 4/5 | medium | CEO ran freight ops for 8 years [S2]. |"); // slide 7 = S2 here; uncited "Strong hire." dropped
+    expect(md).toContain(`| Thesis fit | 2/5 | medium | Fits the focus [${thesisId}] but numbers don't reconcile [S3]. |`);
+    expect(md).toContain("| Red flag | Numbers reconcile | 🚩 present | ARR differs [S3] |");
+    expect(md).toContain("> _Capped at 2: thesis red flag present");
+    expect(md).toContain(`- **Haulwise** (invested, 2025-03-10): Same Indian freight shippers [${pastId}].`);
+    expect(md).toContain(`> ${TEAM_DISCLAIMER}`);
+    expect(uncitedSentences(md)).toEqual([]);
+    expect(uncited).toBe(0);
   });
 
   it("writes with the main (Flash) model and stores the source list", async () => {
@@ -193,5 +233,41 @@ describe("memo assembly", () => {
     expect(m.recommendation).toBe("dig_deeper");
     expect(m.sources.items.map((s) => s.id)).toEqual(["S1", "S2", "S3", "S4"]);
     expect(m.body).toContain("[S4]");
+  });
+});
+
+describe("memo export", () => {
+  it("appends the cited sources and names the file", async () => {
+    const { memoFileName, memoMarkdown } = await import("@/lib/memo-export");
+    const md = memoMarkdown("# X\n\nARR [S1]. Market [S3].", [
+      { id: "S1", kind: "slide", title: "Slide 6: Traction", slide: 6, text: "" },
+      { id: "S2", kind: "web_page", title: "Unused", url: "https://u.com", text: "" },
+      { id: "S3", kind: "web_page", title: "Report", url: "https://r.com", date: "2026-01-02T00:00:00Z", text: "" },
+    ]);
+    expect(md).toContain("## Sources\n\n- **[S1]** Slide 6: Traction — pitch deck, slide 6\n- **[S3]** Report — https://r.com (2026-01-02)\n");
+    expect(md).not.toContain("Unused");
+    expect(memoFileName("Loadstar Carbon!", "2026-12-06T10:00:00Z")).toBe("loadstar-carbon-memo-2026-12-06.md");
+  });
+});
+
+describe("citation repair", () => {
+  it("one lite call adds sources to uncited sentences; unsupported ones are then removed", async () => {
+    const { calls } = mockFetch([
+      ["gemini-test-lite", () => json(geminiText(JSON.stringify({ fixes: [{ n: 1, text: null }, { n: 2, text: "It has 23 customers [S1]." }] })))],
+      ["generativelanguage", () => json(geminiText(JSON.stringify({ ...draft, recommendation_reason: "Promising but unverified." })))],
+    ]);
+    const m = await writeMemo(inputs());
+    const lite = calls.filter((c) => c.url.includes("gemini-test-lite"));
+    expect(lite).toHaveLength(1);
+    expect(JSON.stringify(lite[0].body)).toContain("1. Promising but unverified.");
+    expect(JSON.stringify(lite[0].body)).toContain("2. It has 23 customers.");
+    expect(m.body).toContain("It has 23 customers [S1].");
+    expect(m.body).not.toContain("Promising but unverified"); // no source found → removed
+    expect(m.sources.uncited).toBe(0);
+    expect(m.sources.warnings[0]).toBe("Added sources to 1 sentence the writer left uncited");
+  });
+
+  it("doesn't split sentences at abbreviations", () => {
+    expect(sentences("Different regions (EU vs. India) [S3]. Next one [S4].")).toEqual(["Different regions (EU vs. India) [S3].", "Next one [S4]."]);
   });
 });

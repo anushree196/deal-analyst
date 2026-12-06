@@ -58,13 +58,18 @@ export function splitCitations(text: string): string {
 }
 
 /** Sentences of narrative prose (tables, headings and code ignored). */
+const ABBREV = /\b(?:vs|e\.g|i\.e|etc|approx|incl|Inc|Ltd|Corp|Co|No|Mr|Ms|Dr|St|U\.S|U\.K)\./g;
+const DOT = "․"; // one-dot leader, never in model text
+
 export function sentences(md: string): string[] {
   return md
     .split("\n")
     .filter((l) => l.trim() && !/^\s*(#|\||>|```)/.test(l))
     .map((l) => l.replace(/^\s*([-*]|\d+\.)\s+/, ""))
+    // Abbreviations ("vs. India", "e.g. TMS") don't end a sentence: hide their dot while splitting.
+    .map((l) => l.replace(ABBREV, (m) => m.replace(/\./g, DOT)))
     .flatMap((l) => l.split(/(?<=[.!?](?:\s*\[S\d+(?:\s*,\s*S\d+)*\])*)\s+(?=[A-Z"“(])/))
-    .map((s) => s.trim())
+    .map((s) => s.replaceAll(DOT, ".").trim())
     .filter(Boolean);
 }
 
@@ -87,5 +92,31 @@ export function dropUnknownCitations(text: string, known: Iterable<string>): str
   const ids = new Set(known);
   return splitCitations(text)
     .replace(/[ \t]*\[(S\d+)\]/g, (m, id: string) => (ids.has(id) ? m : ""))
+    .replace(/[ \t]+([.,;:!?])/g, "$1");
+}
+
+/** Sentences that say evidence is missing don't need a source. */
+const NO_EVIDENCE = /\b(not enough evidence|unverifiable|no (independent )?(evidence|source)s?\b|could not be verified|cannot be verified)/i;
+
+/**
+ * Factual sentences with no [S#] (questions and "not enough evidence" statements excluded).
+ * PLAN.md: every memo/chat factual sentence ends with [S#].
+ */
+export function uncitedSentences(md: string): string[] {
+  return sentences(md).filter((s) => !citedIds(s).length && !s.trim().endsWith("?") && !NO_EVIDENCE.test(s));
+}
+
+/** Removes uncited factual sentences from a piece of prose; returns what was removed. */
+export function dropUncited(text: string): { text: string; removed: string[] } {
+  const removed = uncitedSentences(text);
+  let out = text;
+  for (const s of removed) out = out.replace(s, "");
+  return { text: out.replace(/[ \t]{2,}/g, " ").replace(/^[ \t]+|[ \t]+$/gm, "").trim(), removed };
+}
+
+/** Rewrites [S#] ids through a map (e.g. an agent's local ids → the memo's ids); unmapped ids are dropped. */
+export function remapCitations(text: string, map: Map<string, string>): string {
+  return splitCitations(text)
+    .replace(/[ \t]*\[(S\d+)\]/g, (m, id: string) => (map.has(id) ? m.replace(id, map.get(id)!) : ""))
     .replace(/[ \t]+([.,;:!?])/g, "$1");
 }

@@ -6,6 +6,7 @@ import { MemoView } from "@/components/memo-view";
 import { ScoresView, type ScoreRow } from "@/components/scores-view";
 import { ProgressSteps, type StepRun } from "@/components/progress-steps";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessError, canWrite, dealAccess } from "@/lib/access";
 import { citedIds } from "@/lib/citations";
@@ -105,6 +106,16 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
                   </ul>
                 </div>
               )}
+              <div className="mb-4 flex flex-wrap gap-2">
+                <Button asChild size="sm" variant="outline">
+                  <a href={`/api/deals/${id}/memo`} download>
+                    Download .md
+                  </a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/deals/${id}/print`}>Print / PDF</Link>
+                </Button>
+              </div>
               <MemoView body={memo.body_md} sources={memo.sources.items.filter((s) => memoCited.has(s.id))} />
             </>
           ) : (

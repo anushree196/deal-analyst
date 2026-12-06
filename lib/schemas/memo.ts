@@ -24,4 +24,6 @@ export interface MemoSources {
   items: Source[];
   warnings: string[];
   model: string;
+  /** Factual sentences without a source left in the memo (memo v2 removes them, so 0). */
+  uncited?: number;
 }
