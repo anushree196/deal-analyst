@@ -60,6 +60,7 @@ export function buildGeminiBody(req: ChatRequest) {
   const generationConfig: Record<string, unknown> = {};
   if (req.temperature !== undefined) generationConfig.temperature = req.temperature;
   if (req.maxTokens !== undefined) generationConfig.maxOutputTokens = req.maxTokens;
+  if (req.thinking) generationConfig.thinkingConfig = { thinkingLevel: req.thinking };
   if (req.json) {
     generationConfig.responseMimeType = "application/json";
     generationConfig.responseJsonSchema = req.json.schema;

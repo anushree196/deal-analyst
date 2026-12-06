@@ -39,6 +39,8 @@ export interface ChatRequest {
   json?: { name: string; schema: Record<string, unknown> };
   temperature?: number;
   maxTokens?: number;
+  /** Gemini 3 thinking level; "low" for transcription-style work (much faster). */
+  thinking?: "low" | "high";
 }
 
 export interface ChatResponse {

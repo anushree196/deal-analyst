@@ -20,6 +20,7 @@ export interface CallOptions {
   fallback?: boolean; // default true
   temperature?: number;
   maxTokens?: number;
+  thinking?: "low" | "high";
 }
 
 export interface CallMeta {
@@ -127,7 +128,7 @@ export async function generateJSON<T>(
   let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await chat(
-      { system: opts.system, messages, json, temperature: opts.temperature ?? 0, maxTokens: opts.maxTokens },
+      { system: opts.system, messages, json, temperature: opts.temperature ?? 0, maxTokens: opts.maxTokens, thinking: opts.thinking },
       opts,
     );
     let parsed: unknown;

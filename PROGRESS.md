@@ -91,6 +91,7 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - Supabase free projects pause after 1 week idle — unpause before demos.
 - Vercel Hobby functions stop at 300 s — each pipeline stage must stay well under that.
 - FREE ONLY: Gemini free tier (limits per project, see AI Studio), Groq free (~1,000 req/day per model), Tavily 1,000 credits/month, Firecrawl 1,000 credits/month.
+- Each PDF read is one Flash call per ≤12 pages, in parallel (`lib/parse/pdf.ts`). Time per call depends on output length (~135 tokens/s).
 - Gemini free-tier inputs may be used by Google: demo/public data only; privacy notice on upload.
 - Record actual free limits seen in AI Studio/Groq console here once known.
 - **Free quotas (AI Studio, 2026-12-04): gemini-3.5-flash 20 RPD, gemini-3.6-flash 20 RPD, gemini-3.5-flash-lite 500 RPD.** Budget rule: Flash only for reading PDFs (vision) and writing the memo (~2 calls per deck, ~10 decks/day per Flash model); everything else on Flash-Lite or Groq. `tests/live/ingest.test.ts` spends 1 Flash call per run, so run it only when ingest changes; `tests/live/extract.test.ts` uses `tests/fixtures/loadstar-slides.json` + lite instead.
@@ -108,6 +109,9 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 2.1b — deck reading timed out on Vercel — 2026-12-06
+- 👤's 21-page upload stuck in "Reading the deck": two sequential Flash calls (pages 1–20, then 21) at ~130 s each went past Vercel's 300 s limit. Fix: even batches of ≤12 pages read in parallel, `thinkingLevel: "low"` (20 pages: 129 s → 82 s; whole stage now 42 s), and a 40-page cap with a warning. The deal re-ran locally: all 5 stages in ~100 s. Flash daily quota was used up by then (429 on 3.5 and 3.6), so that run used Flash-Lite.
 
 ### Session 2.1 — Auth & teams — 2026-12-06, ~1 h
 - Built magic-link sign-in and the "Try the demo" viewer account. Each user gets a personal workspace and read-only demo access, with a header workspace switcher. Access now runs on user sessions + RLS, with per-user and site-wide daily deck limits. The temporary code gate is gone.

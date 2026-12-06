@@ -6,7 +6,24 @@ import { uploadGeminiFile } from "../providers/gemini";
 import { DeckSchema, type Slide } from "../schemas/slides";
 
 const INLINE_LIMIT = 15 * 1024 * 1024; // larger files go through the Files API
-const BATCH = 20; // slides per call keeps output size and time per call bounded
+// Time per call is set by output length (~135 tokens/s, ~550 tokens per slide), so pages are
+// split into even batches of at most BATCH and read in parallel: a 21-page deck took ~260 s
+// sequentially (over Vercel's 300 s limit) and ~45 s this way.
+const BATCH = 12;
+/** Pages beyond this are not read (keeps one deck to ≤ 4 Flash calls of the ~20/day free quota). */
+export const MAX_PAGES = 40;
+
+/** Even page ranges of at most `size` pages, e.g. 21 pages → [1-11], [12-21]. */
+export function pageRanges(pages: number, size = BATCH): Array<[number, number]> {
+  const n = Math.ceil(pages / size);
+  const out: Array<[number, number]> = [];
+  for (let i = 0, start = 1; i < n; i++) {
+    const len = Math.floor(pages / n) + (i < pages % n ? 1 : 0);
+    out.push([start, start + len - 1]);
+    start += len;
+  }
+  return out;
+}
 
 export const DECK_READER_SYSTEM = `You transcribe startup pitch decks into structured JSON, one entry per PDF page.
 Rules:
@@ -75,25 +92,34 @@ export async function readPdfDeck(bytes: Uint8Array, filename = "deck.pdf"): Pro
       ? await uploadGeminiFile(bytes, "application/pdf", filename)
       : { inline: { mimeType: "application/pdf", data: toBase64(bytes) } };
 
-  const ranges: Array<[number, number] | null> = [];
-  if (pages === null) ranges.push(null);
-  else for (let a = 1; a <= pages; a += BATCH) ranges.push([a, Math.min(a + BATCH - 1, pages)]);
+  const readPages = pages === null ? null : Math.min(pages, MAX_PAGES);
+  const ranges: Array<[number, number] | null> = readPages === null ? [null] : pageRanges(readPages);
+
+  const results = await Promise.all(
+    ranges.map((range) =>
+      generateJSON({
+        system: DECK_READER_SYSTEM,
+        prompt: [
+          filePart,
+          {
+            text: range
+              ? `This PDF has ${pages} pages. Transcribe pages ${range[0]} to ${range[1]} only, numbering slides by PDF page number.`
+              : "Transcribe every page, numbering slides by PDF page number.",
+          },
+        ],
+        schema: DeckSchema,
+        schemaName: "deck",
+        maxTokens: 32_000,
+        thinking: "low", // transcription needs no reasoning; low thinking is ~35% faster
+      }),
+    ),
+  );
 
   const bySlide = new Map<number, Slide>();
-  let provider = "", model = "";
-  for (const range of ranges) {
-    const which = range
-      ? `This PDF has ${pages} pages. Transcribe pages ${range[0]} to ${range[1]} only, numbering slides by PDF page number.`
-      : "Transcribe every page, numbering slides by PDF page number.";
-    const res = await generateJSON({
-      system: DECK_READER_SYSTEM,
-      prompt: [filePart, { text: which }],
-      schema: DeckSchema,
-      schemaName: "deck",
-      maxTokens: 32_000,
-    });
-    provider = res.provider;
-    model = res.model;
+  const provider = results[0].provider;
+  const model = results[0].model;
+  for (const [i, res] of results.entries()) {
+    const range = ranges[i];
     for (const s of res.data.slides) {
       if (range && (s.number < range[0] || s.number > range[1])) continue;
       if (!bySlide.has(s.number)) bySlide.set(s.number, s);
@@ -101,8 +127,9 @@ export async function readPdfDeck(bytes: Uint8Array, filename = "deck.pdf"): Pro
   }
 
   const warnings: string[] = [];
-  if (pages !== null) {
-    for (let n = 1; n <= pages; n++) {
+  if (pages !== null && pages > MAX_PAGES) warnings.push(`Only the first ${MAX_PAGES} of ${pages} pages were read`);
+  if (readPages !== null) {
+    for (let n = 1; n <= readPages; n++) {
       if (!bySlide.has(n)) {
         warnings.push(`Slide ${n} could not be read`);
         bySlide.set(n, { number: n, title: null, text: "", tables: [], chart_values: [], image_heavy: true, visual_notes: "Not read" });

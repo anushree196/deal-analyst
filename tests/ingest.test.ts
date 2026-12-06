@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
 import { readFileSync } from "node:fs";
-import { pdfInfo, readPdfDeck } from "@/lib/parse/pdf";
+import { pageRanges, pdfInfo, readPdfDeck } from "@/lib/parse/pdf";
 import { decodeXml, parsePptx } from "@/lib/parse/pptx";
 import { detectDeckFormat, sectionChunks, slideChunks } from "@/lib/pipeline/ingest";
 import { slideSearchText, type Slide } from "@/lib/schemas/slides";
@@ -120,7 +120,13 @@ describe("readPdfDeck", () => {
     expect(res.warnings).toEqual(["Slide 2 could not be read"]);
   });
 
-  it("reads long decks in batches of 20 pages", async () => {
+  it("splits pages into even batches of at most 12", () => {
+    expect(pageRanges(12)).toEqual([[1, 12]]);
+    expect(pageRanges(21)).toEqual([[1, 11], [12, 21]]);
+    expect(pageRanges(25)).toEqual([[1, 9], [10, 17], [18, 25]]);
+  });
+
+  it("reads long decks in parallel batches with low thinking, capped at 40 pages", async () => {
     const { calls } = mockFetch([
       ["generativelanguage", (_u, init) => {
         const text = JSON.stringify(JSON.parse(String(init!.body)).contents[0].parts[1].text);
@@ -129,9 +135,14 @@ describe("readPdfDeck", () => {
       }],
     ]);
     const res = await readPdfDeck(await pdfWithPages(25));
-    expect(res.calls).toBe(2);
+    expect(res.calls).toBe(3);
     expect(res.slides.map((s) => s.number)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
+    expect((calls[0].body as { generationConfig: { thinkingConfig: unknown } }).generationConfig.thinkingConfig).toEqual({ thinkingLevel: "low" });
+
+    const long = await readPdfDeck(await pdfWithPages(45));
+    expect(long.slides).toHaveLength(40);
+    expect(long.warnings).toContain("Only the first 40 of 45 pages were read");
   });
 });
 
