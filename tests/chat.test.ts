@@ -26,9 +26,12 @@ const rows = [
   { id: "c2", document_id: "m1", deal_id: null, kind: "past_memo", slide_number: null, section: null, text: "We passed on Haulwise: CAC too high", metadata: { title: "Haulwise memo", date: "2025-03-01" }, score: 0.9, fts_rank: 2, vec_rank: 2 },
 ];
 
-function fakeClient() {
+const pastDeal = { documentId: "m9", title: "Portside memo", company: "Portside", kind: "past_memo", date: "2024-05-01", decision: "invested", section: null, passage: "Portside books truck slots at ports", score: 1, reason: "Both sell software to freight shippers" };
+
+function fakeClient(past: unknown[] = []) {
   const rpc = vi.fn(async () => ({ data: rows, error: null }));
-  return { client: { rpc } as unknown as SupabaseClient, rpc };
+  const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: past.length ? { sources: past } : null, error: null }) };
+  return { client: { rpc, from: () => q } as unknown as SupabaseClient, rpc };
 }
 
 describe("finishAnswer", () => {
@@ -114,5 +117,16 @@ describe("answerQuestion", () => {
     expect(a.sources.map((s) => s.kind)).toEqual(["slide", "past_memo"]);
     expect(a.removed).toHaveLength(1);
     expect(calls.filter((c) => c.url.includes("generativelanguage") && !c.url.includes("Embed")).every((c) => c.url.includes("gemini-test-lite"))).toBe(true);
+  });
+});
+
+describe("answerQuestion with stored similar past deals", () => {
+  it("puts them in the prompt as citable sources", async () => {
+    const { calls } = mockFetch([embedRoute, ["generativelanguage", () => json(geminiText("We invested in Portside, which also sells to freight shippers [S1]."))]]);
+    const { client } = fakeClient([pastDeal]);
+    const a = await answerQuestion(client, { teamId: "t1", dealId: "d1", company: "Tallyroute", question: "Compare with past deals" });
+    expect(a.text).toBe("We invested in Portside, which also sells to freight shippers [S1].");
+    expect(a.sources).toEqual([expect.objectContaining({ id: "S1", kind: "past_memo", title: "Portside memo (invested)" })]);
+    expect(JSON.stringify(calls[0].body)).toContain("Portside (invested, 2024-05-01): Both sell software to freight shippers [S1]");
   });
 });

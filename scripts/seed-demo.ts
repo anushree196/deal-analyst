@@ -9,7 +9,7 @@ import { parse } from "yaml";
 const ROOT = path.resolve(__dirname, "..");
 if (existsSync(path.join(ROOT, ".env.local"))) process.loadEnvFile(path.join(ROOT, ".env.local"));
 
-const DECK_FILE = "loadstar-carbon-deck.pdf";
+const DECK_KEY = process.argv.includes("--deck") ? process.argv[process.argv.indexOf("--deck") + 1] : "deck";
 
 async function main() {
   const force = process.argv.includes("--force");
@@ -30,8 +30,10 @@ async function main() {
       red_flags: string[];
       weights: { team: number; market: number; product: number; traction: number; thesis_fit: number };
     };
-    deck: { company: string; website: string; sector: string; geography: string; stage: string };
-  };
+  } & Record<string, { company: string; website: string; sector: string; geography: string; stage: string; file?: string; date?: string }>;
+  const deckFacts = facts[DECK_KEY] as { company: string; website: string; sector: string; geography: string; stage: string; file?: string; date?: string };
+  if (!deckFacts?.company) throw new Error(`no deck "${DECK_KEY}" in _facts.yaml`);
+  const DECK_FILE = deckFacts.file ?? "loadstar-carbon-deck.pdf";
 
   // Team
   let { data: team } = await db.from("teams").select("id").eq("name", facts.fund.name).eq("is_demo", true).maybeSingle();
@@ -75,11 +77,11 @@ async function main() {
   }
 
   // Deal
-  let { data: deal } = await db.from("deals").select("id").eq("team_id", teamId).eq("company_name", facts.deck.company).maybeSingle();
+  let { data: deal } = await db.from("deals").select("id").eq("team_id", teamId).eq("company_name", deckFacts.company).maybeSingle();
   if (!deal) {
     ({ data: deal } = await db
       .from("deals")
-      .insert({ team_id: teamId, company_name: facts.deck.company, website: facts.deck.website, sector: facts.deck.sector, geography: facts.deck.geography, stage: facts.deck.stage })
+      .insert({ team_id: teamId, company_name: deckFacts.company, website: deckFacts.website, sector: deckFacts.sector, geography: deckFacts.geography, stage: deckFacts.stage })
       .select("id")
       .single());
     console.log("created deal");
@@ -95,7 +97,7 @@ async function main() {
     if (up.error) throw new Error(`upload: ${up.error.message}`);
     ({ data: doc } = await db
       .from("documents")
-      .insert({ team_id: teamId, deal_id: dealId, kind: "deck", title: DECK_FILE, storage_path: storagePath, doc_date: "2026-11-15" })
+      .insert({ team_id: teamId, deal_id: dealId, kind: "deck", title: DECK_FILE, storage_path: storagePath, doc_date: deckFacts.date ?? "2026-11-15" })
       .select("id")
       .single());
     console.log("uploaded deck");
@@ -128,7 +130,7 @@ async function main() {
 
   // Fixture of what the deck reader produced, so tests needn't re-read the PDF (saves Flash quota).
   const { data: slides } = await db.from("slides").select("number, title, text, tables, chart_values, image_heavy").eq("document_id", doc!.id).order("number");
-  if (slides?.length) {
+  if (slides?.length && DECK_KEY === "deck") {
     mkdirSync(path.join(ROOT, "tests/fixtures"), { recursive: true });
     writeFileSync(path.join(ROOT, "tests/fixtures/loadstar-slides.json"), JSON.stringify(slides.map((s) => ({ ...s, visual_notes: null })), null, 2) + "\n");
   }

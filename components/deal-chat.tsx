@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Loader2, Search, Send } from "lucide-react";
-import { CitedText, SourceList } from "@/components/memo-view";
+import { CitedMarkdown, SourceList } from "@/components/memo-view";
 import { Button } from "@/components/ui/button";
 import type { Source } from "@/lib/citations";
 
@@ -87,9 +87,7 @@ export function DealChat({ dealId, initial, saved, limitNote }: { dealId: string
               m.text
             ) : (
               <>
-                <p className="whitespace-pre-line">
-                  <CitedText text={m.text} sources={m.sources} prefix={`chat-${m.id}`} />
-                </p>
+                <CitedMarkdown text={m.text} sources={m.sources} prefix={`chat-${m.id}`} />
                 {m.sources.length > 0 && (
                   <details>
                     <summary className="cursor-pointer text-xs text-muted-foreground">Sources ({m.sources.length})</summary>

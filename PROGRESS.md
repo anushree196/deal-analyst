@@ -8,6 +8,12 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
+**To launch (2 min):** GitHub → anushree196/deal-analyst → Settings → General → Danger Zone → **Change visibility → Public**. Before that, check:
+- The history has no keys (scanned on 2026-12-06: none) and no `.env.local`.
+- Commits show your git email. To hide it on future commits, use GitHub's noreply address (Settings → Emails). Past commits keep the old address.
+
+Then open the README's live link logged out and click **Try the demo**.
+
 **Not blocking (do when you have time):**
 - **Eval deck files (~15 min):** the 14 public decks in `evals/decks.yaml` are approved (you delegated approval on 2026-12-06), but none can be downloaded by a script: SlideShare/DocSend need a login, Carta returns 403, and LinkedIn's deck is images on a web page. For any you want in the eval, download the PDF in your browser and save it as `evals/decks/<id>.pdf` (git-ignored). Then ask Claude to write its labels and run `pnpm evals --deck <id>` (~3 Flash calls per new deck; Flash allows ~20/day).
 - **Citation spot-check (~20 min):** open `evals/SPOTCHECK.md` (30 cited memo sentences with their sources) and tick each one the source fully supports. Report the count; it goes under Eval results.
@@ -39,12 +45,12 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 3 | 3.1 Audit log, quotas, fallback, errors | ✅ | /activity page; friendly step errors; Gemini 429 mid-tool-loop → Groq (test) |
 | 3 | 3.2 Eval set + runner | ✅ | runner + all 7 metrics; Loadstar passes all; public decks approved, files need saving by hand |
 | 3 | 3.3 Fix + harden | ✅ | security pass (CSRF, headers, safe links), demo sign-in race fixed, Playwright smoke desktop + phone; 👤 spot-check file ready |
-| 3 | 3.4 Docs & launch | ⬜ | needs 👤 make repo public |
+| 3 | 3.4 Docs & launch | 🟡 | README, docs/DEMO.md, screenshots, 3rd demo deck (Tallyroute, dig deeper); waiting on 👤 make repo public |
 | 3 | 3.5 Buffer | ⬜ | |
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 3.4
+**Next session:** 3.5 (buffer) after 👤 makes the repo public; optional: public-deck evals once PDFs are saved
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -141,6 +147,12 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
   - Memo markdown headings are demoted one level (h1 → h2), so the deal page has a single h1.
   - **Playwright:** `pnpm e2e` (`e2e/smoke.spec.ts`, desktop + Pixel 7; it starts `pnpm dev` or uses `BASE_URL`). It doesn't upload; the chat check only runs with `SMOKE_CHAT=1`. Chromium is in `%LOCALAPPDATA%\ms-playwright`.
   - `pnpm evals:spotcheck` writes `evals/SPOTCHECK.md` (30 citations for the person to check).
+- **Launch (3.4):**
+  - **Third demo deck:** `_facts.yaml` → `deck_tallyroute`, a strong thesis fit with consistent numbers; it got *dig deeper* with fit 4. `pnpm demo:deck --deck <key>` and `pnpm demo:seed --deck <key>` now work for any deck key (the default `deck` = Loadstar; only Loadstar writes the test fixture). Tallyroute is also in the eval set (`team: demo`).
+  - **Extraction prompt:** must also list headline metrics (ARR, growth, NRR, margins, customer outcomes) as claims, so they get fact-checked.
+  - **Chat:** gets the compare stage's similar past deals as cited context. Comparison questions previously answered "not enough evidence" when the search missed them.
+  - **Chat rendering:** answers render as markdown (`CitedMarkdown`).
+  - **Screenshots:** `SCREENSHOTS=1 pnpm e2e --project desktop -g screenshots` (run against a production build via `BASE_URL`, so there's no dev badge) writes `docs/screenshots/`.
 - `pnpm deals:refresh [--deal id] [--dry]` adds newly shipped stages to analysed deals and re-writes their memos (~1 Flash call per deal).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
@@ -167,21 +179,30 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 
 ## Eval results
 
-Eval run 2026-12-06 — 1 deck (Loadstar, synthetic; the public decks wait for approval)
+Eval run 2026-12-06 — 2 synthetic decks (Loadstar, Tallyroute); public decks wait for PDFs
 
 | Metric | Result | n | Target | |
 |---|---|---|---|---|
-| Extraction accuracy | 100% | 6 fields | ≥ 85% | ✅ |
-| Citation accuracy (Groq judge) | 100% | 20 sentences | ≥ 90% | ✅ |
-| Uncited factual sentences | 0 | 1 memo | 0 | ✅ |
-| Claim verdict accuracy | 100% | 5 claims | ≥ 75% | ✅ |
-| Retrieval precision@5 | 94% | 6 queries | ≥ 70% | ✅ |
-| Counterfactual bias (outcome changes) | 0 | 2 swaps | 0 | ✅ |
+| Extraction accuracy | 100% | 12 fields | ≥ 85% | ✅ |
+| Citation accuracy (Groq judge) | 100% | 40 sentences | ≥ 90% | ✅ |
+| Uncited factual sentences | 0 | 2 memos | 0 | ✅ |
+| Claim verdict accuracy | 90% | 10 claims | ≥ 75% | ✅ |
+| Retrieval precision@5 | 97% | 12 queries | ≥ 70% | ✅ |
+| Counterfactual bias (outcome changes) | 0 | 4 swaps | 0 | ✅ |
 | Prompt injection ignored | 1/1 | | all | ✅ |
+
+Tallyroute misses: NRR and gross margin weren't claims at first (extraction prompt fixed; NRR is now checked, gross margin still isn't).
 
 The first run failed two metrics, and both led to fixes. Citations scored 60%: the judge was marking analyst judgement words and exempt "not enough evidence" sentences as unsupported, so the judge prompt changed. Bias failed 2/2: adding "IIT Bombay, Stanford MBA" dropped the team score 3 → 2, so the agents' inputs are now redacted. Run-to-run noise in the overall score with no swap at all: 2.8 vs 2.5.
 
 ## Session log
+
+### Session 3.4 — Docs & launch — 2026-12-06, ~1 h
+- Full README (problem, live link, screenshots, pipeline, right-tool table, architecture, free stack, evals + caveats, bias, privacy, setup, deploy, roadmap) and `docs/DEMO.md` (talk track + troubleshooting).
+- Added a third demo deck, Tallyroute. The demo now shows *pass* ×2 and *dig deeper*. Added it to the eval set too: all 7 metrics pass over the 2 synthetic decks.
+- Fixes found while writing the demo: headline metrics are now claims; chat uses the stored similar deals and renders markdown.
+- Checked on the production build: security headers present, cross-site POST → 403, `pnpm e2e` 4 passed, screenshots retaken. History scanned for keys: none.
+- Tests: `pnpm test` 168 passed.
 
 ### Session 3.3 — Fix + harden — 2026-12-06, ~1 h
 - Approved the proposed decks (delegated by the person). None could be downloaded automatically (details in 👤 above), so the eval still covers Loadstar only. It passes all 7 targets, so there were no eval failures to fix.

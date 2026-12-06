@@ -93,3 +93,34 @@ export function CitedText({ text, sources, prefix }: { text: string; sources: So
     </>
   );
 }
+
+/** Short markdown (lists, bold, links) with [S#] chips, for chat answers. */
+export function CitedMarkdown({ text, sources, prefix }: { text: string; sources: Source[]; prefix: string }) {
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  return (
+    <div className="flex flex-col gap-2">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          p: ({ children }) => <p>{children}</p>,
+          ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
+          ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
+          h1: ({ children }) => <p className="font-semibold">{children}</p>,
+          h2: ({ children }) => <p className="font-semibold">{children}</p>,
+          h3: ({ children }) => <p className="font-semibold">{children}</p>,
+          a: ({ href, children }) => {
+            const m = /^#src-(S\d+)$/.exec(href ?? "");
+            if (m) return <CitationChip id={m[1]} source={byId.get(m[1])} prefix={prefix} />;
+            return (
+              <a href={safeUrl(href)} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+                {children}
+              </a>
+            );
+          },
+        }}
+      >
+        {linkCitations(text)}
+      </ReactMarkdown>
+    </div>
+  );
+}

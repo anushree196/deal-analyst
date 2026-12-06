@@ -16,6 +16,15 @@
   page: data/demo/_facts.yaml (synthetic; has a planted prompt injection and two number conflicts)
   status: approved
 
+- id: tallyroute
+  company: Tallyroute
+  round: Seed
+  as_of: 2026-11
+  file: data/demo/tallyroute-deck.pdf
+  team: demo # reuse the analysed demo deal
+  page: data/demo/_facts.yaml deck_tallyroute (synthetic; strong thesis fit, consistent numbers)
+  status: approved
+
 # ---- approved 2026-12-06 (the person delegated approval): decks the founders or company published themselves ----
 - id: buffer-seed
   company: Buffer

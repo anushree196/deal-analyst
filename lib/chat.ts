@@ -8,6 +8,8 @@ import { dropUncited, dropUnknownCitations, SourceRegistry, splitCitations, type
 import { withTools, type Tool } from "./llm";
 import { BIAS_RULES } from "./prompts/scoring";
 import { hybridSearch, type DocKind, type Passage } from "./retrieval";
+import type { SimilarDeal } from "./fund";
+import { PAST_DEALS } from "./pipeline/compare";
 import { webSearch } from "./search";
 
 const PASSAGE_CHARS = 700;
@@ -126,10 +128,23 @@ export async function answerQuestion(
     .slice(-4)
     .map((t) => `${t.role === "user" ? "Investor" : "You"}: ${t.text.replace(/\s*\[S\d+\]/g, "").slice(0, 600)}`)
     .join("\n");
+  // The compare stage already found the most similar past deals: give them as cited context so
+  // comparison questions don't depend on the model searching for them.
+  const { data: past } = await client.from("analyses").select("sources").eq("deal_id", input.dealId).eq("dimension", PAST_DEALS).maybeSingle();
+  const similar = ((past?.sources ?? []) as SimilarDeal[]).slice(0, 4).map((p) => {
+    const id = reg.add(`memo:${p.documentId}`, {
+      kind: p.kind === "ic_note" ? "ic_note" : "past_memo",
+      title: `${p.title}${p.decision ? ` (${p.decision})` : ""}`,
+      date: p.date,
+      documentId: p.documentId,
+      text: `${p.reason ? `Why comparable: ${p.reason}\n` : ""}${p.passage}`.slice(0, PASSAGE_CHARS),
+    });
+    return `- ${p.company ?? p.title}${p.decision ? ` (${p.decision}${p.date ? `, ${p.date}` : ""})` : ""}: ${p.reason ?? p.passage.slice(0, 200)} [${id}]`;
+  });
   const res = await withTools({
     tier: "lite",
     system: CHAT_SYSTEM,
-    prompt: `Deal: ${input.company}\nDate: ${new Date().toISOString().slice(0, 10)}\n${history ? `\nEarlier in this conversation:\n${history}\n` : ""}\nQuestion: ${input.question}`,
+    prompt: `Deal: ${input.company}\nDate: ${new Date().toISOString().slice(0, 10)}\n${similar.length ? `\nMost similar past deals in the fund's memory (use get_past_memo for details):\n${similar.join("\n")}\n` : ""}${history ? `\nEarlier in this conversation:\n${history}\n` : ""}\nQuestion: ${input.question}`,
     tools: chatTools(client, input, reg),
     maxRounds: 3,
     temperature: 0.1,

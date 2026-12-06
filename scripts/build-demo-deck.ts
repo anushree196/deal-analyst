@@ -1,4 +1,5 @@
-// Builds data/demo/loadstar-carbon-deck.pdf (SYNTHETIC) from data/demo/_facts.yaml.
+// Builds a SYNTHETIC deck PDF from data/demo/_facts.yaml: `pnpm demo:deck [--deck <key>]`
+// (default key `deck` → loadstar-carbon-deck.pdf; other keys set their own `file`).
 // Run: pnpm tsx scripts/build-demo-deck.ts
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -17,9 +18,9 @@ interface DeckSlide {
 }
 
 const ROOT = path.resolve(__dirname, "..");
-const facts = parse(readFileSync(path.join(ROOT, "data/demo/_facts.yaml"), "utf8")) as {
-  deck: { company: string; slides: DeckSlide[] };
-};
+const KEY = process.argv.includes("--deck") ? process.argv[process.argv.indexOf("--deck") + 1] : "deck";
+const facts = parse(readFileSync(path.join(ROOT, "data/demo/_facts.yaml"), "utf8")) as Record<string, { company: string; file?: string; slides: DeckSlide[] }>;
+if (!facts[KEY]?.slides) throw new Error(`no deck "${KEY}" in _facts.yaml`);
 
 const W = 960;
 const H = 540;
@@ -109,7 +110,7 @@ async function imageSlidePng(slide: DeckSlide, company: string): Promise<Buffer>
 }
 
 async function main() {
-  const { company, slides } = facts.deck;
+  const { company, slides } = facts[KEY];
   const doc = await PDFDocument.create();
   doc.setTitle(`${company} — SYNTHETIC demo deck`);
   doc.setAuthor("Deal Analyst demo data (fictional)");
@@ -147,7 +148,7 @@ async function main() {
   }
 
   const bytes = await doc.save({ useObjectStreams: false });
-  const out = path.join(ROOT, "data/demo/loadstar-carbon-deck.pdf");
+  const out = path.join(ROOT, "data/demo", facts[KEY].file ?? "loadstar-carbon-deck.pdf");
   writeFileSync(out, bytes);
   console.log(`Wrote ${out} (${slides.length} slides, ${(bytes.length / 1024).toFixed(0)} KB)`);
 }
