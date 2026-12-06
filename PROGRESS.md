@@ -15,7 +15,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 Then open the README's live link logged out and click **Try the demo**.
 
 **Not blocking (do when you have time):**
-- **Eval deck files (~15 min):** the 14 public decks in `evals/decks.yaml` are approved (you delegated approval on 2026-12-06), but none can be downloaded by a script: SlideShare/DocSend need a login, Carta returns 403, and LinkedIn's deck is images on a web page. For any you want in the eval, download the PDF in your browser and save it as `evals/decks/<id>.pdf` (git-ignored). Then ask Claude to write its labels and run `pnpm evals --deck <id>` (~3 Flash calls per new deck; Flash allows ~20/day).
+- **Eval deck files:** done 2026-12-06. 13 PDFs are saved in `evals/decks/` (git-ignored), and labels are in `evals/labels/`. Claude finishes the run when the Gemini quota resets (see 3.5).
 - **Citation spot-check (~20 min):** open `evals/SPOTCHECK.md` (30 cited memo sentences with their sources) and tick each one the source fully supports. Report the count; it goes under Eval results.
 
 **Still open from 2.1 (not blocking):**
@@ -46,11 +46,11 @@ Then open the README's live link logged out and click **Try the demo**.
 | 3 | 3.2 Eval set + runner | ✅ | runner + all 7 metrics; Loadstar passes all; public decks approved, files need saving by hand |
 | 3 | 3.3 Fix + harden | ✅ | security pass (CSRF, headers, safe links), demo sign-in race fixed, Playwright smoke desktop + phone; 👤 spot-check file ready |
 | 3 | 3.4 Docs & launch | 🟡 | README, docs/DEMO.md, screenshots, 3rd demo deck (Tallyroute, dig deeper); waiting on 👤 make repo public |
-| 3 | 3.5 Buffer | ⬜ | |
+| 3 | 3.5 Buffer: real-deck evals | 🟡 | 13 real decks labelled; 2 analysed; rest waits for the Gemini embedding quota reset (08:00 UTC) |
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 3.5 (buffer) after 👤 makes the repo public; optional: public-deck evals once PDFs are saved
+**Next session:** finish 3.5: after 08:00 UTC run `pnpm evals --prepare` (all 13 real decks), then `pnpm evals` for all, update README eval section; still waiting on 👤 make repo public
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -196,6 +196,15 @@ Tallyroute misses: NRR and gross margin weren't claims at first (extraction prom
 The first run failed two metrics, and both led to fixes. Citations scored 60%: the judge was marking analyst judgement words and exempt "not enough evidence" sentences as unsupported, so the judge prompt changed. Bias failed 2/2: adding "IIT Bombay, Stanford MBA" dropped the team score 3 → 2, so the agents' inputs are now redacted. Run-to-run noise in the overall score with no swap at all: 2.8 vs 2.5.
 
 ## Session log
+
+### Session 3.5 (part 1) — Real-deck eval set — 2026-12-06
+- The person saved 13 published decks (Buffer, Airbyte, Front A/B/C, Moz, Alan, Mixpanel, LinkedIn, Intercom, Mattermark; Carta and Airbnb are re-uploads). Front seed, Pitch and both Vesti decks were dropped (no PDF / email-gated); `decks.yaml` updated.
+- **All 13 are image-only** (SlideShare exports). The PDF reader handles that (Gemini reads the page images), but labels had to be written by eye: pages extracted with pypdf into contact sheets, every field/claim checked on the image. Labelling rules are in `evals/labels/intercom-preseed.yaml`. Many decks redact numbers (Mixpanel, Front B/C, Airbyte, Alan "€X"), so they test that the app doesn't invent values (`null` labels).
+- Airbnb copy is PitchDeckCoach's reproduction (lorem ipsum, adverts, no team/ask slide). Noted in `decks.yaml`.
+- `pnpm evals --prepare` runs only the pipeline (no labels needed). Fixed year-only `as_of` (bad `doc_date`) and unchecked document insert. Bias swaps whose names aren't in the deck text are now skipped, not counted as passes (`swapHits`). RESULTS.md now splits real vs synthetic decks and adds a per-deck table.
+- **Quota wall:** Flash (both models) was already spent today, so decks ran on Flash-Lite; then the **Gemini embedding quota (1,000 requests/day)** ran out after 2 decks (Intercom, Buffer). Carta stopped at ingest, Airbyte at research; both resume from that stage.
+- **Bug found and fixed:** with the embedding quota spent, `hybridSearch` threw, so live chat and analysis failed for the rest of the day. It now falls back to keyword-only search (the SQL already supported a null embedding). Test added.
+- Temp helpers `scripts/_dump.ts` (print an eval deal's slides/extraction/claims) and `scripts/_runs.ts` (stage status) are git-ignored.
 
 ### Session 3.4 — Docs & launch — 2026-12-06, ~1 h
 - Full README (problem, live link, screenshots, pipeline, right-tool table, architecture, free stack, evals + caveats, bias, privacy, setup, deploy, roadmap) and `docs/DEMO.md` (talk track + troubleshooting).

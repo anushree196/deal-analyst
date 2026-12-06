@@ -1,0 +1,39 @@
+# Ground truth read by hand from the slide images (36 pages, image-only PDF; July 2011).
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: moz-series-b
+company: Moz (SEOmoz)
+as_of: "2011"
+
+fields:
+  company_name: { text: SEOmoz }
+  stage: null # "Planned investment round", no series named
+  round_size: { number: 20000000, alt: [22500000, 25000000] } # slide 23: "Raising: $20-$25 Million"
+  arr: { number: 10800000 } # slide 20: "Current Revenue Run Rate (June) ~$10.8 million"
+  customers: { number: 13500 } # slide 20: "Number of PRO Subscribers ~13,500"
+
+claims:
+  - match: ["57%"]
+    verdict: unverifiable
+    note: slide 21 trial conversion (company's own)
+  - match: ["82%"]
+    verdict: unverifiable
+    note: slide 21 gross margins
+  - match: ["1.1"]
+    verdict: supported
+    note: 2007 $1.1M round from Ignition Partners and Curious Office, publicly reported
+  - match: ["13,500"]
+    verdict: unverifiable
+
+retrieval:
+  - query: Revenue and customer traction
+    slides: [3, 20]
+  - query: Unit economics, churn, LTV and CAC
+    slides: [20, 21]
+  - query: How much are they raising and on what terms?
+    slides: [23]
+  - query: Key business risks
+    slides: [25, 26, 27, 28]
+  - query: Use of funds
+    slides: [30, 31, 32]
+  - query: Company history and previous funding
+    slides: [2, 3]

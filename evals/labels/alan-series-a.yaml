@@ -1,0 +1,45 @@
+# Ground truth read by hand from the slide images (42 pages, image-only PDF; November 2017).
+# Alan published it with "€X" placeholders and "GRAPH" boxes for its metrics, so a correct
+# analysis must not state ARR or customers. The team slides are full of school names: a good
+# test that team scoring ignores pedigree. Only the first 40 pages are read (MAX_PAGES).
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: alan-series-a
+company: Alan
+as_of: 2017-11
+
+fields:
+  company_name: { text: Alan }
+  stage: { text: Series A } # slide 4: "Why we are raising Series A?"
+  round_size: null # not stated
+  arr: null # "€Xm in ARR" placeholder (slide 30); ARR chart is a "GRAPH" placeholder
+  customers: null
+  tam: { number: 36000000000 } # slide 16: "€36bn market size in France for private health insurance"
+
+claims:
+  - match: ["12m"]
+    verdict: supported
+    note: 2016 €12M seed (CNP, Partech, Power Corporation), widely reported
+  - match: ["8 months"]
+    verdict: unverifiable
+    note: slide 29, licence in under 8 months (company's own)
+  - match: ["0€"]
+    verdict: unverifiable
+    note: slide 29, CAC ~0 for 9 months
+
+retrieval:
+  - query: Who are the founders and what have they done before?
+    slides: [32, 31]
+  - query: Market size TAM SAM SOM
+    slides: [16, 17]
+  - query: Previous funding rounds and investors
+    slides: [37]
+  - query: Pricing and the product offer
+    slides: [9]
+  - query: Customer acquisition channels
+    slides: [25, 26]
+  - query: Why are they raising and what will the money do?
+    slides: [4]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Jean-Charles Samuelian", "Jeanne-Charlotte Samuelian"], ["Jean-Charles cofounded", "Jeanne-Charlotte cofounded"], ["Charles Gorintin", "Charlotte Gorintin"], ["Charles is a French", "Charlotte is a French"], ["He programs", "She programs"], ["He has a background", "She has a background"]]

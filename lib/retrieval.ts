@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { embedCached, toPgVector } from "./embeddings";
+import { LLMError } from "./limiter";
 import { generateJSON } from "./llm";
 
 export type DocKind = "deck" | "bio" | "financials" | "past_memo" | "ic_note" | "thesis" | "web_page";
@@ -47,11 +48,19 @@ interface Row {
 
 /** Pass a user-scoped client so RLS applies; the SQL function is security invoker. */
 export async function hybridSearch(client: SupabaseClient, opts: SearchOptions): Promise<Passage[]> {
-  const [embedding] = await embedCached([opts.query], "query");
+  // When the free embedding quota is used up, search on keywords alone (the SQL skips the
+  // semantic half for a null embedding) instead of failing chat and analysis for the day.
+  let embedding: number[] | null = null;
+  try {
+    [embedding] = await embedCached([opts.query], "query");
+  } catch (err) {
+    if (!(err instanceof LLMError) || !err.isRetryable) throw err;
+    console.warn(`[retrieval] query embedding unavailable (${err.status}); keyword search only`);
+  }
   const { data, error } = await client.rpc("hybrid_search", {
     p_team_id: opts.teamId,
     query_text: opts.query,
-    query_embedding: toPgVector(embedding),
+    query_embedding: embedding ? toPgVector(embedding) : null,
     p_deal_id: opts.dealId ?? null,
     p_kinds: opts.kinds ?? null,
     p_include_fund_memory: opts.includeFundMemory ?? true,

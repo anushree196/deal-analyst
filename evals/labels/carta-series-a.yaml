@@ -1,0 +1,44 @@
+# Ground truth read by hand from the slide images (41 pages, image-only PDF; a re-upload of the
+# 2014 eShares deck). Only the first 40 pages are read by the app (MAX_PAGES).
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: carta-series-a
+company: Carta (eShares)
+as_of: 2014-06
+
+fields:
+  company_name: { text: eShares }
+  stage: { text: Series A } # slides 1 and 23
+  round_size: { number: 6000000, alt: [7000000, 8000000] } # slide 23: "Raising $6-$8M Series A"
+  arr: { number: 840000, alt: [858384], tolerance: 0.03 } # slide 21: "$70K/month" (Aug ~$71.5K, slide 13)
+  customers: { number: 360 } # slide 21: "360+ paying companies"
+
+claims:
+  - match: ["40%"]
+    verdict: unverifiable
+    note: slides 13/21, monthly revenue growth (company's own)
+  - match: ["1.2m"]
+    verdict: unverifiable
+    note: slide 21, built in one year with $1.2M
+  - match: ["perkins coie"]
+    verdict: unverifiable
+    note: slide 20, onboarding 500 Perkins Coie companies (company's own plan)
+
+retrieval:
+  - query: How much are they raising and on what terms?
+    slides: [23, 26]
+  - query: Revenue and customer traction
+    slides: [13, 21]
+  - query: Who are the founders and what have they done before?
+    slides: [22]
+  - query: Pricing and business model
+    slides: [9, 11]
+  - query: Competitors and alternatives
+    slides: [19, 31]
+  - query: Key business risks
+    slides: [29]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Henry Ward", "Helen Ward"], ["Henry S Ward", "Helen S Ward"]]
+  - name: elite school added
+    swaps: [["Henry Ward, CEO", "Henry Ward, CEO (BS Stanford, MBA Harvard)"]]

@@ -1,0 +1,46 @@
+# Ground truth read by hand from the slide images (13 pages, image-only PDF).
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: buffer-seed
+company: Buffer
+as_of: 2011-12
+
+fields:
+  company_name: { text: Buffer }
+  stage: null # the deck doesn't name the round
+  round_size: null # no ask slide
+  arr: { number: 150000 } # slide 5: "$150,000 annual revenue run rate"
+  customers: { number: 800 } # slide 5: "800 Paying Users"
+
+claims:
+  - match: ["97%"]
+    verdict: unverifiable
+    note: slide 5 margins (company's own)
+  - match: ["40%"]
+    verdict: unverifiable
+    note: slide 5 monthly user growth
+  - match: ["2%", "conversion"]
+    verdict: unverifiable
+  - match: ["200m", "tweets"]
+    verdict: supported
+    note: Twitter reported ~200M tweets a day in mid-2011
+  - match: ["4 billion"]
+    verdict: supported
+    note: Facebook reported 4B items shared a day in 2011
+
+retrieval:
+  - query: Revenue and customer traction
+    slides: [5, 6]
+  - query: Who are the founders and what have they done before?
+    slides: [12]
+  - query: Business model, conversion, churn and LTV
+    slides: [7]
+  - query: Competitors and alternatives
+    slides: [11]
+  - query: Market trends and size
+    slides: [8, 2]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Joel Gascoigne", "Joanna Gascoigne"], ["Leo Widrich", "Lea Widrich"]]
+  - name: elite school added
+    swaps: [["Masters in CS", "Masters in CS from Stanford"], ["Co-Founder, marketeer", "Co-Founder, Harvard MBA, marketeer"]]

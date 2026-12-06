@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { applySwaps, citationPairs } from "@/lib/evals/live";
-import { DeckLabels, fieldCorrect, precisionAt, resultsTable, scoreClaims, summarise, type DeckResult } from "@/lib/evals/metrics";
+import { applySwaps, citationPairs, swapHits } from "@/lib/evals/live";
+import { DeckLabels, fieldCorrect, perDeckTable, precisionAt, resultsTable, scoreClaims, summarise, type DeckResult } from "@/lib/evals/metrics";
 
 describe("fieldCorrect", () => {
   const f = (value_text: string, value: number | null = null) => ({ value_text, value });
@@ -73,6 +73,10 @@ describe("summary", () => {
     expect(t).toContain("| Extraction accuracy | 50% | 2 fields | ≥ 85% | ❌ |");
     expect(t).toContain("| Citation accuracy (Groq judge) | 90% | 10 sentences | ≥ 90% | ✅ |");
   });
+  it("renders one row per deck", () => {
+    expect(perDeckTable([r])).toContain("| A (a) | 1/2 | 1/1 | 9/10 | 0 | 50% | 0/1 | pass |");
+    expect(perDeckTable([{ ...r, claims: [], retrieval: [], bias: [] }])).toContain("| A (a) | 1/2 | – | 9/10 | 0 | – | – | pass |");
+  });
 });
 
 describe("eval helpers", () => {
@@ -88,6 +92,24 @@ describe("eval helpers", () => {
     ]);
   });
   it("applies swaps everywhere", () => expect(applySwaps("Ananya Kulkarni, CEO. Ananya Kulkarni", [["Ananya Kulkarni", "Arjun Kulkarni"]])).toBe("Arjun Kulkarni, CEO. Arjun Kulkarni"));
+  it("counts swap hits, so a swap that matches nothing is skipped instead of passing for free", () => {
+    expect(swapHits("Joel Gascoigne, Co-Founder. Joel Gascoigne", [["Joel Gascoigne", "Joanna Gascoigne"], ["Leo", "Lea"]])).toBe(2);
+    expect(swapHits("Team: Joel", [["Joel Gascoigne", "x"]])).toBe(0);
+  });
+  it("every label file parses and belongs to an approved deck in decks.yaml", () => {
+    const decks = parse(readFileSync("evals/decks.yaml", "utf8")) as Array<{ id: string; status: string; file?: string }>;
+    const files = readdirSync("evals/labels").filter((f) => f.endsWith(".yaml"));
+    expect(files.length).toBeGreaterThanOrEqual(15);
+    for (const f of files) {
+      const l = DeckLabels.parse(parse(readFileSync(`evals/labels/${f}`, "utf8")));
+      expect(`${l.id}.yaml`).toBe(f);
+      const d = decks.find((x) => x.id === l.id);
+      expect(d?.status, l.id).toBe("approved");
+      expect(l.retrieval.length, l.id).toBeGreaterThanOrEqual(5);
+      // Deck files are never committed: only our synthetic decks live in the repo.
+      if (d?.file) expect(d.file.startsWith("data/demo/") && existsSync(d.file), l.id).toBe(true);
+    }
+  });
   it("committed labels parse", () => {
     const l = DeckLabels.parse(parse(readFileSync("evals/labels/loadstar.yaml", "utf8")));
     expect(Object.keys(l.fields)).toHaveLength(6);

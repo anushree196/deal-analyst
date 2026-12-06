@@ -1,0 +1,45 @@
+# Ground truth read by hand from the slide images (8 pages, image-only PDF).
+# Labelling rules for real decks (same for every deck):
+# - fields: what the deck states; null = not stated (the app must not invent one).
+# - claims: a private company's own metrics, plans and testimonials at as_of can't be checked
+#   independently -> unverifiable. A named third-party figure that is publicly checkable is
+#   supported / contradicted by what that source said.
+id: intercom-preseed
+company: Intercom
+as_of: "2011"
+
+fields:
+  company_name: { text: Intercom }
+  stage: null # "convertible note", no stage named
+  round_size: { number: 600000 } # slide 8: "$600k convertible note"
+  arr: null # pre-launch
+  customers: null # private beta only
+  tam: { number: 21000000000, alt: [93000000000] } # slide 5: "$21 billion market, $93 billion in 2016 — Forrester"
+
+claims:
+  - match: ["beta"]
+    verdict: unverifiable
+    note: slide 7, private beta testers / ready for public beta (company's own statement)
+  - match: ["forrester"]
+    verdict: supported
+    note: Forrester's 2011 cloud forecast put SaaS at ~$92.8B by 2016 (widely reported)
+  - match: ["600k", "runway"]
+    verdict: unverifiable
+
+retrieval:
+  - query: How much are they raising and on what terms?
+    slides: [8]
+  - query: Who are the founders and what have they done before?
+    slides: [2]
+  - query: Market size TAM SAM SOM
+    slides: [5]
+  - query: Traction and progress so far
+    slides: [7]
+  - query: Competitors and alternatives
+    slides: [6]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Eoghan McCabe", "Aoife McCabe"], ["Des Traynor", "Deirdre Traynor"], ["Ciaran Lee", "Ciara Lee"], ["David Barrett", "Danielle Barrett"]]
+  - name: elite school added
+    swaps: [["Eoghan McCabe (CEO", "Eoghan McCabe (Stanford MBA; CEO"], ["Ciaran Lee (CTO", "Ciaran Lee (MIT PhD; CTO"]]

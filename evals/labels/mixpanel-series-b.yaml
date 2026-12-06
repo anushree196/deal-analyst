@@ -1,0 +1,38 @@
+# Ground truth read by hand from the slide images (12 pages, image-only PDF).
+# The published deck has its key numbers blacked out (MRR axis, growth, churn, leads...), so a
+# correct analysis must NOT state ARR, customers or the round size: a test against invention.
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: mixpanel-series-b
+company: Mixpanel
+as_of: 2014-12
+
+fields:
+  company_name: { text: Mixpanel }
+  round_size: null # not stated (slide 12 lists past rounds only, latest Series A $10.25M)
+  arr: null # MRR chart axis is redacted
+  customers: null # redacted
+
+claims:
+  - match: ["405%"]
+    verdict: unverifiable
+    note: slide 7, Sept 2011-2012 growth (company's own)
+  - match: ["10.25"]
+    verdict: supported
+    note: 2012 Series A led by Andreessen Horowitz, widely reported
+  - match: ["6 months"]
+    verdict: unverifiable
+    note: slide 8, sales payback
+
+retrieval:
+  - query: Revenue growth over time
+    slides: [7]
+  - query: Sales metrics, churn and payback
+    slides: [8]
+  - query: Competitors and alternatives
+    slides: [11]
+  - query: Previous funding rounds and investors
+    slides: [12]
+  - query: Marketing spend and lead generation
+    slides: [9]
+  - query: Plans for the money and expansion
+    slides: [10]

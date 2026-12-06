@@ -1,0 +1,40 @@
+# Ground truth read by hand from the slide images (15 pages, image-only PDF).
+# Airbyte published this as a template: the ask is "$XM", "We already raised $YM", roadmap and
+# investor slides are placeholders. A correct analysis must not invent the round size or revenue.
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: airbyte-seed
+company: Airbyte
+as_of: 2020-12
+
+fields:
+  company_name: { text: Airbyte }
+  round_size: null # "$XM" placeholder (slide 10); the $1.8M seed on slide 8 is a past round
+  arr: null # pre-revenue ("Cash in bank (without revenues)")
+  customers: null # "X companies syncing data"
+
+claims:
+  - match: ["segment", "3.2"]
+    verdict: supported
+    note: Twilio bought Segment for $3.2B (2020)
+  - match: ["fivetran", "1.2"]
+    verdict: supported
+    note: Fivetran's 2020 round valued it at $1.2B
+  - match: ["2%"]
+    verdict: unverifiable
+    note: slide 3, "<2% connectors are pre-built" (company's own)
+
+retrieval:
+  - query: Who are the founders and what have they done before?
+    slides: [7]
+  - query: Traction and progress so far
+    slides: [8, 12, 13]
+  - query: How much are they raising and on what terms?
+    slides: [10]
+  - query: Competitors and alternatives
+    slides: [14]
+  - query: The problem they solve
+    slides: [3]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Michel Tricot", "Michelle Tricot"], ["John Lafleur", "Joan Lafleur"]]

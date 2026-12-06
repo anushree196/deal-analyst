@@ -77,6 +77,13 @@ describe("hybridSearch", () => {
     }));
     expect(out[0]).toMatchObject({ id: "c1", slideNumber: 4, metadata: {}, ftsRank: 1, vecRank: 2 });
   });
+  it("falls back to keyword search when the daily embedding quota is used up", async () => {
+    const quota = { error: { code: 429, message: "Embed content requests per day limit exceeded", details: [{ retryDelay: "58000s" }] } };
+    mockFetch([["batchEmbedContents", () => json(quota, 429)]]);
+    const rpc = vi.fn(async () => ({ data: [], error: null }));
+    await hybridSearch({ rpc } as unknown as SupabaseClient, { teamId: "t", query: "ARR" });
+    expect(rpc).toHaveBeenCalledWith("hybrid_search", expect.objectContaining({ query_text: "ARR", query_embedding: null }));
+  });
   it("surfaces SQL errors", async () => {
     mockFetch([embedRoute()]);
     const rpc = async () => ({ data: null, error: { message: "boom" } });

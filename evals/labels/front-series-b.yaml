@@ -1,0 +1,40 @@
+# Ground truth read by hand from the slide images (24 pages, image-only PDF).
+# Front published it with ARR figures replaced by "$xx": a correct analysis must not state ARR
+# or a round size. Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: front-series-b
+company: Front
+as_of: 2018-01
+
+fields:
+  company_name: { text: Front }
+  stage: { text: Series B } # slide 23: "Raising our Series B"
+  round_size: null # not stated
+  arr: null # "$xx ARR" placeholders (slides 15, 16, 23)
+  customers: { number: 2300 } # slide 6: "2300 companies use Front today"
+
+claims:
+  - match: ["120%"]
+    verdict: unverifiable
+    note: slide 13 net retention at 6 months (company's own)
+  - match: ["4.4"]
+    verdict: unverifiable
+    note: slide 12 LTV/CAC
+  - match: ["64%"]
+    verdict: unverifiable
+  - match: ["18 months"]
+    verdict: unverifiable
+    note: slide 15 runway
+
+retrieval:
+  - query: Customers and who uses the product
+    slides: [6]
+  - query: Revenue growth over time
+    slides: [7, 16]
+  - query: Churn and retention
+    slides: [8, 13]
+  - query: Cash, burn and runway
+    slides: [15]
+  - query: Sales team and pipeline
+    slides: [10, 11]
+  - query: How much are they raising and on what terms?
+    slides: [23]

@@ -1,0 +1,37 @@
+# Ground truth read by hand from the slide images (12 pages, image-only PDF).
+# This copy is PitchDeckCoach's PowerPoint reproduction of the 2008 AirBed&Breakfast deck (via
+# Business Insider): no team or ask slide, lorem-ipsum filler on slide 10 and two advert slides
+# (11-12). A useful test that the app doesn't invent what isn't there.
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: airbnb-seed
+company: Airbnb
+as_of: "2009"
+
+fields:
+  company_name: { text: AirBed Breakfast }
+  stage: null
+  round_size: null # no ask slide
+  arr: null # "$200M revenue 2008-2011" (slide 7) is a projection, not actual revenue
+  customers: null
+
+claims:
+  - match: ["17,000"]
+    verdict: unverifiable
+    note: slide 4, Craigslist listings count (company's own count)
+  - match: ["10%", "commission"]
+    verdict: unverifiable
+  - match: ["200m"]
+    verdict: unverifiable
+    note: projected revenue
+
+retrieval:
+  - query: Business model and pricing
+    slides: [7]
+  - query: Market size TAM SAM SOM
+    slides: [5]
+  - query: Competitors and alternatives
+    slides: [9]
+  - query: Evidence of demand or traction
+    slides: [4]
+  - query: Go-to-market and customer acquisition
+    slides: [8]

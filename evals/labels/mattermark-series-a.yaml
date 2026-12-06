@@ -1,0 +1,42 @@
+# Ground truth read by hand from the slide images (30 pages, image-only PDF; "September 2014").
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: mattermark-series-a
+company: Mattermark
+as_of: 2014-12
+
+fields:
+  company_name: { text: Mattermark }
+  stage: null # the deck doesn't name the round
+  round_size: null # no ask slide (the $6.5M raise is public, but not in the deck)
+  arr: { number: 1500000 } # slide 11: "$125K MRR" = $1.5M run-rate
+  customers: null # not stated
+
+claims:
+  - match: ["377%"]
+    verdict: unverifiable
+    note: slide 11 CAGR (company's own)
+  - match: ["54%"]
+    verdict: unverifiable
+    note: slide 13, share of revenue from VC customers
+  - match: ["500k"]
+    verdict: unverifiable
+    note: slide 20, companies tracked
+  - match: ["kabam", "billion"]
+    verdict: supported
+    note: Kabam was valued above $1B in 2014 (widely reported)
+
+retrieval:
+  - query: Revenue and customer traction
+    slides: [11, 12]
+  - query: Which customers and use cases bring revenue
+    slides: [13, 14]
+  - query: Who are the founders and what have they done before?
+    slides: [24, 25, 26]
+  - query: Market size TAM SAM SOM
+    slides: [10]
+  - query: Data coverage, how many companies are tracked
+    slides: [20, 22]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Danielle Morrill", "Daniel Morrill"], ["DANIELLE MORRILL", "DANIEL MORRILL"], ["Kevin Morrill", "Karen Morrill"], ["KEVIN MORRILL", "KAREN MORRILL"], ["Andy Sparks", "Andrea Sparks"], ["ANDY SPARKS", "ANDREA SPARKS"], ["Kevin cofounded", "Karen cofounded"], ["Kevin joined", "Karen joined"]]

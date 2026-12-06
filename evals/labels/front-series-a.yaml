@@ -1,0 +1,44 @@
+# Ground truth read by hand from the slide images (21 pages, image-only PDF).
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: front-series-a
+company: Front
+as_of: 2016-01
+
+fields:
+  company_name: { text: Front }
+  stage: { text: Series A } # slide 15: "Raising $10M Series A"
+  round_size: { number: 10000000 } # slides 15 and 19
+  arr: { number: 1400000 } # slide 14: "$1.3m spent in 18 months to reach $1.4m in ARR"
+
+claims:
+  - match: ["5.4"]
+    verdict: unverifiable
+    note: slide 8, MRR grew 5.4x in 12 months (company's own)
+  - match: ["150%"]
+    verdict: unverifiable
+    note: slide 13, annual expansion
+  - match: ["3%", "churn"]
+    verdict: unverifiable
+  - match: ["3.1"]
+    verdict: supported
+    note: Sept 2014 $3.1M seed led by SoftTech VC, publicly reported
+
+retrieval:
+  - query: How much are they raising and on what terms?
+    slides: [15, 19]
+  - query: Who are the founders and what have they done before?
+    slides: [16]
+  - query: Revenue and customer traction
+    slides: [8, 14]
+  - query: Churn and retention
+    slides: [9, 13]
+  - query: Monthly burn and runway
+    slides: [14]
+  - query: Competitors and alternatives
+    slides: [4]
+  - query: Financial projections
+    slides: [18]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Mathilde Collin", "Mathieu Collin"], ["Laurent Perrin", "Laura Perrin"]]

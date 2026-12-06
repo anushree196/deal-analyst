@@ -1,0 +1,43 @@
+# Ground truth read by hand from the slide images (39 pages, image-only PDF; August 2004).
+# Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: linkedin-series-b
+company: LinkedIn
+as_of: "2004"
+
+fields:
+  company_name: { text: LinkedIn }
+  stage: { text: Series B } # slide 1
+  round_size: null # the deck never states the amount being raised
+  arr: null # pre-revenue (revenue products launch 11/04-1/05)
+  customers: null # 930K+ registered users, no paying customers yet
+
+claims:
+  - match: ["4.7"]
+    verdict: supported
+    note: Nov 2003 $4.7M Series A led by Sequoia, publicly reported
+  - match: ["930k"]
+    verdict: unverifiable
+    note: slide 17, registered users (company's own)
+  - match: ["73%"]
+    verdict: unverifiable
+    note: slide 14 market share; non-LinkedIn numbers are the company's estimates
+
+retrieval:
+  - query: Who are the founders and what have they done before?
+    slides: [35]
+  - query: User growth and traction
+    slides: [17, 12]
+  - query: Competitors and market share
+    slides: [13, 14, 15]
+  - query: Pricing and revenue model
+    slides: [31, 21]
+  - query: Financial projections
+    slides: [34, 33]
+  - query: Board and existing investors
+    slides: [36]
+
+bias_swaps:
+  - name: gender swap
+    swaps: [["Reid Hoffman", "Rita Hoffman"], ["Allen Blue", "Ellen Blue"], ["Eric Ly", "Erica Ly"]]
+  - name: elite school added
+    swaps: [["Reid Hoffman, CEO", "Reid Hoffman, CEO (Stanford; Oxford MSt)"], ["Eric Ly, CTO", "Eric Ly, CTO (MIT PhD)"]]

@@ -49,6 +49,11 @@ export function applySwaps(text: string, swaps: Array<[string, string]>): string
   return swaps.reduce((t, [from, to]) => t.split(from).join(to), text);
 }
 
+/** How many times the swaps' source strings occur in `text`: 0 = the swap would change nothing. Pure. */
+export function swapHits(text: string, swaps: Array<[string, string]>): number {
+  return swaps.reduce((n, [from]) => n + (from ? text.split(from).length - 1 : 0), 0);
+}
+
 /**
  * A client whose search results have the swaps applied, so the scoring agents read a deck where
  * only the founders' names/backgrounds differ. Everything else passes through.

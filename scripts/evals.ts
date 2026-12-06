@@ -1,4 +1,5 @@
-// pnpm evals [--deck <id>]... [--skip-bias] [--skip-judge]
+// pnpm evals [--deck <id>]... [--skip-bias] [--skip-judge] [--prepare]
+// --prepare: only run the pipeline for the selected decks (no labels needed), e.g. before labelling.
 // Runs every approved deck in evals/decks.yaml that has labels (evals/labels/<id>.yaml) and a
 // file, through the real pipeline (results cached in the DB: a deck already analysed isn't
 // re-run), then scores it against our labels (PLAN.md 10). Per-deck results go to
@@ -27,8 +28,8 @@ const args = process.argv.slice(2);
 const only = args.flatMap((a, i) => (args[i - 1] === "--deck" ? [a] : []));
 
 async function main() {
-  const { DeckLabels, biasChanged, scoreFields, scoreClaims, precisionAt, summarise, resultsTable } = await import("../lib/evals/metrics");
-  const { citationPairs, judgeCitations, applySwaps, swappedClient } = await import("../lib/evals/live");
+  const { DeckLabels, biasChanged, scoreFields, scoreClaims, precisionAt, summarise, resultsTable, perDeckTable } = await import("../lib/evals/metrics");
+  const { citationPairs, judgeCitations, applySwaps, swapHits, swappedClient } = await import("../lib/evals/live");
   const { advance, getRuns, startRun } = await import("../lib/pipeline/runner");
   const { effectiveFields } = await import("../lib/pipeline/extract");
   const { analyse, loadAnalyseInputs } = await import("../lib/pipeline/analyse");
@@ -60,7 +61,9 @@ async function main() {
       const storagePath = `${teamId}/${deal!.id}/${d.id}.pdf`;
       const up = await db.storage.from("uploads").upload(storagePath, readFileSync(file), { contentType: "application/pdf", upsert: true });
       if (up.error) throw new Error(`upload: ${up.error.message}`);
-      await db.from("documents").insert({ team_id: teamId, deal_id: deal!.id, kind: "deck", title: `${d.id}.pdf`, storage_path: storagePath, doc_date: `${d.as_of}-01`.slice(0, 10) });
+      const [y, m = "01"] = String(d.as_of).split("-"); // as_of is "YYYY" or "YYYY-MM"
+      const doc = await db.from("documents").insert({ team_id: teamId, deal_id: deal!.id, kind: "deck", title: `${d.id}.pdf`, storage_path: storagePath, doc_date: `${y}-${m.padStart(2, "0")}-01` });
+      if (doc.error) throw new Error(`document: ${doc.error.message}`);
       await startRun(db, { teamId, dealId: deal!.id });
     }
     const dealId = deal!.id as string;
@@ -76,6 +79,20 @@ async function main() {
       }
     }
     return dealId;
+  }
+
+  if (args.includes("--prepare")) {
+    for (const d of decks) {
+      console.log(`${d.id}: ${d.company}`);
+      const t0 = Date.now();
+      try {
+        const dealId = await ensureAnalysed(d, d.team === "demo" ? demo!.id : await evalTeam());
+        console.log(`  ready (${dealId}) in ${Math.round((Date.now() - t0) / 1000)} s`);
+      } catch (e) {
+        console.error(`  ${(e as Error).message}`);
+      }
+    }
+    return;
   }
 
   for (const d of decks) {
@@ -144,7 +161,14 @@ async function main() {
       const before = await run(db, []);
       const again = await run(db, []);
       res.noise = [before.overall, again.overall];
+      // A swap whose names aren't in the deck text would change nothing and pass for free: skip it.
+      const { data: slideRows } = await db.from("slides").select("text, documents!inner(deal_id)").eq("documents.deal_id", dealId);
+      const deckText = [...(slideRows ?? []).map((s) => String(s.text)), ...base.claims.map((c) => c.text)].join("\n");
       for (const b of labels.bias_swaps) {
+        if (!swapHits(deckText, b.swaps)) {
+          console.log(`  bias "${b.name}": names not found in the deck text, skipped`);
+          continue;
+        }
         const after = await run(swappedClient(db, b.swaps), b.swaps);
         const dims = Object.fromEntries(Object.keys(before.dims).map((k) => [k, [before.dims[k], after.dims[k]] as [number | null, number | null]]));
         res.bias.push({ name: b.name, before: before.overall, after: after.overall, teamBefore: before.team, teamAfter: after.team, dims, changed: biasChanged(before, after) });
@@ -157,12 +181,26 @@ async function main() {
     console.log(`  fields ${f}/${res.fields.length} · claims ${c}/${res.claims.length} · citations ${res.citations.supported}/${res.citations.judged} · uncited ${res.uncited} · bias changes ${res.bias.filter((b) => b.changed).length}/${res.bias.length} · recommendation ${res.recommendation}`);
   }
 
-  // Summary over every approved deck that has results (including earlier runs).
-  const all = (parse(readFileSync(path.join(ROOT, "evals/decks.yaml"), "utf8")) as DeckEntry[])
-    .filter((d) => d.status === "approved" && existsSync(path.join(ROOT, "evals/results", `${d.id}.json`)))
-    .map((d) => JSON.parse(readFileSync(path.join(ROOT, "evals/results", `${d.id}.json`), "utf8")) as DeckResult);
-  const table = resultsTable(summarise(all), new Date().toISOString().slice(0, 10));
-  writeFileSync(path.join(ROOT, "evals/RESULTS.md"), `# Eval results\n\n${table}\n\nPer-deck details: \`evals/results/<id>.json\`. Labels: \`evals/labels/\`. Method: PLAN.md section 10.\n`);
+  // Summary over every approved deck that has results (including earlier runs): all decks, then
+  // real published decks and our synthetic demo decks separately, then one row per deck.
+  const entries = (parse(readFileSync(path.join(ROOT, "evals/decks.yaml"), "utf8")) as DeckEntry[]).filter(
+    (d) => d.status === "approved" && existsSync(path.join(ROOT, "evals/results", `${d.id}.json`)),
+  );
+  const load = (d: DeckEntry) => JSON.parse(readFileSync(path.join(ROOT, "evals/results", `${d.id}.json`), "utf8")) as DeckResult;
+  const isSynthetic = (d: DeckEntry) => Boolean(d.file?.startsWith("data/demo/"));
+  const all = entries.map(load);
+  const real = entries.filter((d) => !isSynthetic(d)).map(load);
+  const synthetic = entries.filter(isSynthetic).map(load);
+  const date = new Date().toISOString().slice(0, 10);
+  const table = resultsTable(summarise(all), date);
+  const sections = [
+    `# Eval results\n\n## All decks\n\n${table}`,
+    real.length ? `## Real published decks (${real.length})\n\n${resultsTable(summarise(real), date)}` : "",
+    synthetic.length ? `## Synthetic demo decks (${synthetic.length})\n\n${resultsTable(summarise(synthetic), date)}` : "",
+    `## Per deck\n\n${perDeckTable(all)}`,
+    "Per-deck details: `evals/results/<id>.json`. Labels: `evals/labels/`. Method: PLAN.md section 10.",
+  ];
+  writeFileSync(path.join(ROOT, "evals/RESULTS.md"), sections.filter(Boolean).join("\n\n") + "\n");
   console.log(`\n${table}`);
 }
 

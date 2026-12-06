@@ -32,82 +32,81 @@
   as_of: 2011-12
   page: https://buffer.com/resources/the-slide-deck-we-used-to-raise-half-a-million-dollars/
   url: https://www.slideshare.net/Bufferapp/buffer-seedrounddeck
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: carta-series-a
   company: Carta (eShares)
   round: Series A ($7M)
   as_of: 2014-06
   page: https://carta.com/learn/resources/series-a-pitch-deck/
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: airbyte-seed
   company: Airbyte
   round: Seed ($1.8M)
   as_of: 2020-07
   page: https://www.slideshare.net/slideshow/airbyte-seed-deck-250982622/250982622
-  status: approved # needs evals/decks/<id>.pdf saved by hand
-- id: vesti-preseed
-  company: Vesti
-  round: Pre-seed
-  as_of: 2021
-  page: https://vesti.substack.com/p/how-we-raised-2m-in-pre-seed-and
-  status: approved # needs evals/decks/<id>.pdf saved by hand
-- id: vesti-seed
-  company: Vesti
-  round: Seed
-  as_of: 2022
-  page: https://vesti.substack.com/p/how-we-raised-2m-in-pre-seed-and
-  status: approved # needs evals/decks/<id>.pdf saved by hand
-- id: front-seed
-  company: Front
-  round: Seed ($3M)
-  as_of: 2014
-  page: Mathilde Collin's Medium posts publishing Front's decks
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: front-series-a
   company: Front
   round: Series A ($10M)
   as_of: 2016-01
   page: Mathilde Collin's Medium posts publishing Front's decks
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: front-series-b
   company: Front
   round: Series B ($66M)
   as_of: 2018-01
   page: Mathilde Collin's Medium posts publishing Front's decks
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: mixpanel-series-b
   company: Mixpanel
   round: Series B ($65M)
   as_of: 2014-12
   page: Suhail Doshi's blog post publishing the deck
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: moz-series-b
   company: Moz (SEOmoz)
   round: Series B (attempt)
   as_of: 2011
   page: Rand Fishkin's blog post publishing the deck
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: linkedin-series-b
   company: LinkedIn
   round: Series B
   as_of: 2004
   page: https://www.reidhoffman.org/linkedin-pitch-to-greylock/
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: alan-series-a
   company: Alan
   round: Series A
   as_of: 2018
   page: Alan publishes its fundraising decks openly (blog / Medium)
-  status: approved # needs evals/decks/<id>.pdf saved by hand
-- id: pitch-series-b
-  company: Pitch
-  round: Series B ($85M)
-  as_of: 2021
-  page: https://pitch.com/blog/how-we-built-the-pitch-deck-for-our-85m-series-b
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  status: approved # saved by hand in evals/decks/<id>.pdf
 - id: airbnb-seed
   company: Airbnb
   round: Seed
   as_of: 2009
-  page: Widely republished; original from the founders (check a founder-linked copy)
-  status: approved # needs evals/decks/<id>.pdf saved by hand
+  page: "Widely republished. This copy is PitchDeckCoach's reproduction (via Business Insider), with no team/ask slide and with filler and advert slides"
+  status: approved # saved by hand in evals/decks/<id>.pdf
+
+# ---- replacements 2026-12-06: front-seed, pitch-series-b, vesti-preseed, vesti-seed removed (no PDF / email-gated) ----
+- id: intercom-preseed
+  company: Intercom
+  round: Pre-seed (first raise, convertible)
+  as_of: 2011
+  page: https://www.intercom.com/blog/first-pitch-deck/
+  url: https://www.slideshare.net/slideshow/intercoms-first-pitch-deck/60630417
+  status: approved # saved by hand in evals/decks/<id>.pdf
+- id: mattermark-series-a
+  company: Mattermark
+  round: Series A ($6.5M)
+  as_of: 2014-12
+  page: https://www.slideshare.net/DanielleMorrill (founder's upload, "Mattermark 2nd (Final) Series A Deck")
+  url: https://www.slideshare.net/slideshow/mattermark-2nd-final-series-a-deck/42997648
+  status: approved # saved by hand in evals/decks/<id>.pdf
+- id: front-series-c
+  company: Front
+  round: Series C ($59M)
+  as_of: 2020-01
+  page: https://front.com/blog/front-series-c-deck
+  url: https://www.slideshare.net/slideshow/front-series-c-deck-226812094/226812094
+  status: approved # saved by hand in evals/decks/<id>.pdf

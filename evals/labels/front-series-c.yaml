@@ -1,0 +1,36 @@
+# Ground truth read by hand from the slide images (26 pages, image-only PDF).
+# ARR and cash figures are published as "$XXm": a correct analysis must not state ARR or a round
+# size. Labelling rules: see evals/labels/intercom-preseed.yaml.
+id: front-series-c
+company: Front
+as_of: 2020-01
+
+fields:
+  company_name: { text: Front }
+  stage: { text: Series C } # slide 1
+  round_size: null # not stated
+  arr: null # "$XXm in ARR" (slide 18)
+  customers: { number: 5500 } # slide 14: "5,500+ customers"
+
+claims:
+  - match: ["137%"]
+    verdict: unverifiable
+    note: slide 14 net $ retention (company's own)
+  - match: ["72%"]
+    verdict: unverifiable
+    note: slide 21 DAU/MAU
+  - match: ["5.5b"]
+    verdict: unverifiable
+    note: slide 18 ARR potential (company's own estimate)
+
+retrieval:
+  - query: Revenue and customer traction
+    slides: [14]
+  - query: Market size TAM SAM SOM
+    slides: [18, 6]
+  - query: User engagement and retention
+    slides: [21, 14]
+  - query: Sales strategy and go-to-market
+    slides: [17, 16]
+  - query: Which industries and use cases buy the product
+    slides: [15]

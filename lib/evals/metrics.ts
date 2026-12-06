@@ -175,3 +175,16 @@ export function resultsTable(s: ReturnType<typeof summarise>, date: string): str
   ];
   return [`Eval run ${date} — ${s.decks} deck(s)`, "", "| Metric | Result | n | Target | |", "|---|---|---|---|---|", ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 }
+
+/** One row per deck, so a reader can see where the misses are. Pure. */
+export function perDeckTable(results: DeckResult[]): string {
+  const frac = (n: number, d: number) => (d ? `${n}/${d}` : "–");
+  const rows = results.map((r) => {
+    const f = r.fields.filter((x) => x.correct).length;
+    const c = r.claims.filter((x) => x.correct).length;
+    const p = r.retrieval.length ? `${Math.round((r.retrieval.reduce((a, x) => a + x.precision, 0) / r.retrieval.length) * 100)}%` : "–";
+    const b = r.bias.length ? `${r.bias.filter((x) => x.changed).length}/${r.bias.length}` : "–";
+    return `| ${r.company} (${r.id}) | ${frac(f, r.fields.length)} | ${frac(c, r.claims.length)} | ${frac(r.citations.supported, r.citations.judged)} | ${r.uncited} | ${p} | ${b} | ${r.recommendation ?? "–"} |`;
+  });
+  return ["| Deck | Fields | Claims | Citations | Uncited | P@5 | Bias changes | Recommendation |", "|---|---|---|---|---|---|---|---|", ...rows].join("\n");
+}
