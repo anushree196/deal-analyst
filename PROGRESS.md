@@ -13,7 +13,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 1. **Supabase → Authentication → URL Configuration:** set **Site URL** = `https://firstread-deal-analyst.vercel.app`. Add **Redirect URLs** `https://firstread-deal-analyst.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`. Without these, links bounce to the wrong place.
 2. **Supabase → Authentication → Emails → Magic Link** template: change the link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email`. The link then works when opened in a different browser or app from the one that asked for it, as phone mail apps do. The default link also works, but only in the same browser.
 3. **Email for other people:** Supabase's built-in email only sends to members of your Supabase org, and only a few an hour. To let anyone sign in, add free custom SMTP (Brevo free: 300/day, no card). Create an account → SMTP & API → SMTP key, then enter it under Supabase → Authentication → Emails → SMTP Settings (sender e.g. `no-reply@<your verified address>`). Until then, sign in with your own email.
-4. **Vercel → Settings → Environment Variables:** delete `UPLOAD_CODE` and `UPLOAD_DAILY_LIMIT` (no longer used). Optional: `DEMO_USER_EMAIL` (default `demo.viewer@example.com`), `USER_DAILY_DECKS` (default 2) and `GLOBAL_DAILY_DECKS` (default 10). Redeploy after.
+4. **Vercel → Settings → Environment Variables:** delete `UPLOAD_CODE` and `UPLOAD_DAILY_LIMIT` (no longer used). Optional: `DEMO_USER_EMAIL` (default `demo.viewer@example.com`), `USER_DAILY_DECKS` (2), `GLOBAL_DAILY_DECKS` (10), `USER_DAILY_QUESTIONS` (20), `DEMO_DAILY_QUESTIONS` (60), `GLOBAL_DAILY_QUESTIONS` (150). Redeploy after.
 5. After 1–3, check: sign in with your email on your phone. You should land in an empty "My workspace", then upload a deck there.
 
 ## Status
@@ -30,7 +30,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 | 2 | 2.2 Fund memory (thesis + past memos) | ✅ | Loadstar → Haulwise / Carbonsure; robots → Tarmac; drayage → Portside |
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ✅ | Loadstar: fit 5 (climate-India thesis) vs 1 (US fintech); overall 3.2 vs 2.1 |
 | 2 | 2.4 Memo v2 + export | ✅ | demo memo: 0 uncited sentences, 33 sources; .md + print view |
-| 2 | 2.5 Uploads, isolation, follow-up chat | ⬜ | |
+| 2 | 2.5 Uploads, isolation, follow-up chat | ✅ | demo chat cites Carbonsure / Verdant Ledger memos; outsider tools see nothing; quotas 429 |
 | 3 | 3.1 Audit log, quotas, fallback, errors | ⬜ | |
 | 3 | 3.2 Eval set + runner | ⬜ | needs 👤 approve startup list |
 | 3 | 3.3 Fix + harden | ⬜ | needs 👤 spot-check citations |
@@ -39,7 +39,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 2.5
+**Next session:** 3.1
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -104,6 +104,13 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
   - **Uncited sentences:** `repairCitations` makes one Flash-Lite call that gives them sources or marks them unsupported. Anything still uncited is removed (`dropUncited`). Sentences that say "not enough evidence"/"unverifiable" and questions are exempt. App-computed notes (overall, caps, team disclaimer) are `>` note lines. `memos.sources.uncited` records the count (0).
   - `sentences()` no longer splits at "vs.", "e.g.", etc.
 - **Export (2.4):** `GET /api/deals/[id]/memo` → `.md` with the cited sources appended (audit `memo.export`); `/deals/[id]/print` → print / save as PDF (header hidden in print).
+- **Follow-up chat (2.5):** `lib/chat.ts`, `POST /api/deals/[id]/chat` (NDJSON stream: `tool` events, then `answer` or `error`), `components/deal-chat.tsx` on the Chat tab.
+  - Flash-Lite with function calling, ≤3 rounds. Tools: `search_evidence` (deal deck + web pages + fund memory), `get_slide`, `get_past_memo`, `web_search` (≤1 per question, Tavily).
+  - Tools run on the **user's** client, so RLS keeps them in the user's team (live test: an outsider gets nothing).
+  - Answer filter in code: unknown ids dropped, uncited factual sentences removed, nothing left → "Not enough evidence…". Only cited sources are returned.
+  - History: last 4 turns, citations stripped. Saved to `messages` for workspace users; demo-viewer chats are not saved. Audit `chat.question`.
+  - `withTools` gained `onToolCall` (used for the progress lines).
+- **Question quotas (2.5):** `usage.questions` per user per UTC day: 20 per user, 60 shared by the demo account, 150 site-wide (sum over users). Checked before and counted after each question. `QuotaBanner` (deals list, new deal, Chat tab) shows today's usage and turns amber at a limit.
 - `pnpm deals:refresh [--deal id] [--dry]` adds newly shipped stages to analysed deals and re-writes their memos (~1 Flash call per deal).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
@@ -133,6 +140,11 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 2.5 — Follow-up chat, quotas, isolation — 2026-12-06, ~1 h
+- Built the agentic chat (Chat tab), question quotas and the quota banner. Uploads, privacy notice and the deal isolation tests already existed from 1.6 / 2.1.
+- Live: "How does this compare with our past deals?" on Loadstar → 3 searches, answer cites the Carbonsure + Verdant Ledger memos and slide 7. "Which numbers don't add up?" (via `pnpm dev`, demo account) → streams the $480k/23 vs $520k/31 ARR conflict with slide citations. Unauthenticated 401, empty question 400, unknown deal 404. Banner shows "questions 1/60".
+- Tests: `pnpm test` 139 passed (answer filter, quota messages, tool scoping, tool loop); `tests/live/chat.test.ts` 2/2.
 
 ### Session 2.4 — Memo v2 + export — 2026-12-06, ~1 h
 - Built memo v2 (scores, thesis fit, past deals, citation repair + uncited filter) and the `.md` export + print view. Re-ran the Loadstar memo: recommendation Pass, citing the red flag, unverified traction and the slide-12 injection; 0 uncited sentences (checked on the downloaded file). The first try showed that dropping uncited sentences can delete the recommendation reason, hence the repair call. Refreshed the two Northstar deals (`pnpm deals:refresh`).

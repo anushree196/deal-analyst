@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuotaBanner } from "@/components/quota-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { redirect } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function DealsPage() {
           </Button>
         )}
       </div>
+      <QuotaBanner ctx={ctx} />
       {deals.length === 0 ? (
         <div className="flex flex-col gap-2 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
           <p>No deals yet.</p>

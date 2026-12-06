@@ -169,7 +169,8 @@ export interface ToolTraceEntry {
  * final round is sent without tools so the model must answer.
  */
 export async function withTools(
-  opts: CallOptions & { tools: Tool<any>[]; maxRounds?: number }, // eslint-disable-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  opts: CallOptions & { tools: Tool<any>[]; maxRounds?: number; onToolCall?: (name: string, args: unknown) => void },
 ): Promise<{ text: string; rounds: number; trace: ToolTraceEntry[] } & CallMeta> {
   const maxRounds = opts.maxRounds ?? 4;
   const specs: ToolSpec[] = opts.tools.map((t) => ({ name: t.name, description: t.description, parameters: jsonSchemaOf(t.schema) }));
@@ -208,6 +209,7 @@ export async function withTools(
           return { id: call.id, name: call.name, result: { error: z.prettifyError(args.error) } };
         }
         try {
+          opts.onToolCall?.(call.name, args.data);
           const result = await tool.run(args.data);
           trace.push({ round, name: call.name, args: args.data, ok: true });
           return { id: call.id, name: call.name, result };

@@ -52,3 +52,62 @@ export async function recordDeckRun(admin: SupabaseClient, userId: string): Prom
   if (u.error) throw new Error(u.error.message);
   if (g.error) throw new Error(g.error.message);
 }
+
+// ---------------------------------------------------------------- chat questions
+// Flash-Lite has ~500 free requests/day and a question takes 1-4, so: per user per day, a larger
+// shared allowance for the one demo account all visitors use, and a site-wide cap.
+
+export interface QuestionLimits {
+  perUser: number;
+  demo: number;
+  global: number;
+}
+
+export function questionLimits(): QuestionLimits {
+  const n = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
+  return { perUser: n(process.env.USER_DAILY_QUESTIONS, 20), demo: n(process.env.DEMO_DAILY_QUESTIONS, 60), global: n(process.env.GLOBAL_DAILY_QUESTIONS, 150) };
+}
+
+/** Null when another question is allowed, else the message to show. Pure. */
+export function questionQuotaError(used: { user: number; global: number }, limits: QuestionLimits, demo: boolean): string | null {
+  if (used.global >= limits.global) return "Free daily question limit reached for the whole site. Try again tomorrow.";
+  const mine = demo ? limits.demo : limits.perUser;
+  if (used.user >= mine) return demo ? "The demo's shared daily question limit is used up. Sign in with your email to ask more." : `You've asked ${mine} questions today (the free daily limit). Try again tomorrow.`;
+  return null;
+}
+
+async function questionsToday(admin: SupabaseClient, userId: string, day: string) {
+  const { data, error } = await admin.from("usage").select("user_id, questions").eq("day", day);
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  return { user: rows.find((r) => r.user_id === userId)?.questions ?? 0, global: rows.reduce((a, r) => a + (r.questions ?? 0), 0) };
+}
+
+export async function requireQuestionQuota(admin: SupabaseClient, userId: string, demo: boolean): Promise<void> {
+  const msg = questionQuotaError(await questionsToday(admin, userId, today()), questionLimits(), demo);
+  if (msg) throw new AccessError(msg, 429);
+}
+
+export async function recordQuestion(admin: SupabaseClient, userId: string): Promise<void> {
+  const day = today();
+  const { data } = await admin.from("usage").select("questions").eq("user_id", userId).eq("day", day).maybeSingle();
+  const { error } = await admin.from("usage").upsert({ user_id: userId, day, questions: (data?.questions ?? 0) + 1 }, { onConflict: "user_id,day" });
+  if (error) throw new Error(error.message);
+}
+
+/** Today's usage and limits for the banner. */
+export async function usageSummary(admin: SupabaseClient, userId: string, demo: boolean) {
+  const day = today();
+  const [{ data: rows }, { data: g }] = await Promise.all([
+    admin.from("usage").select("user_id, deals_run, questions").eq("day", day),
+    admin.from("usage_global").select("deals_run").eq("day", day).maybeSingle(),
+  ]);
+  const mine = (rows ?? []).find((r) => r.user_id === userId);
+  const decks = deckLimits();
+  const qs = questionLimits();
+  const globalQuestions = (rows ?? []).reduce((a, r) => a + (r.questions ?? 0), 0);
+  return {
+    decks: { used: mine?.deals_run ?? 0, limit: decks.perUser, siteUsed: g?.deals_run ?? 0, siteLimit: decks.global },
+    questions: { used: mine?.questions ?? 0, limit: demo ? qs.demo : qs.perUser, siteUsed: globalQuestions, siteLimit: qs.global },
+  };
+}

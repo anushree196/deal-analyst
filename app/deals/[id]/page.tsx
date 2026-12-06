@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { NumbersTable, type NumberRow } from "@/components/numbers-table";
+import { DealChat, type ChatMessage } from "@/components/deal-chat";
 import { MemoView } from "@/components/memo-view";
+import { QuotaBanner } from "@/components/quota-banner";
 import { ScoresView, type ScoreRow } from "@/components/scores-view";
 import { ProgressSteps, type StepRun } from "@/components/progress-steps";
 import { Badge } from "@/components/ui/badge";
@@ -38,10 +40,10 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     if (e instanceof AccessError) notFound();
     throw e;
   }
-  const { client, deal, role } = access;
+  const { ctx, client, deal, role } = access;
   const writable = canWrite(role);
 
-  const [runs, extraction, claims, pages, memoRow, pastRow, scoreRows] = await Promise.all([
+  const [runs, extraction, claims, pages, memoRow, pastRow, scoreRows, chatRows] = await Promise.all([
     getRuns(client, id),
     client.from("extractions").select("json, edited_json, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     client.from("claims").select("id, text, category, slide, quote, verdict, rationale, evidence").eq("deal_id", id).order("slide"),
@@ -50,7 +52,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     client.from("memos").select("body_md, sources, recommendation, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     client.from("analyses").select("sources").eq("deal_id", id).eq("dimension", PAST_DEALS).maybeSingle(),
     client.from("analyses").select("dimension, score, confidence, summary_md, sources").eq("deal_id", id).neq("dimension", PAST_DEALS),
+    ctx.demoViewer ? Promise.resolve({ data: [] }) : client.from("messages").select("id, role, content, sources").eq("deal_id", id).order("created_at").limit(40),
   ]);
+  const chat: ChatMessage[] = ((chatRows.data ?? []) as Array<{ id: string; role: "user" | "assistant"; content: { text?: string }; sources: unknown }>).map((m) => ({
+    id: m.id,
+    role: m.role,
+    text: m.content?.text ?? "",
+    sources: (Array.isArray(m.sources) ? m.sources : []) as ChatMessage["sources"],
+  }));
   const pastDeals = (pastRow.data?.sources ?? []) as SimilarDeal[];
   const memo = memoRow.data as { body_md: string; sources: MemoSources; recommendation: Recommendation | null; created_at: string } | null;
   const memoCited = memo ? new Set(citedIds(memo.body_md)) : new Set<string>();
@@ -250,8 +259,9 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
             <p className="text-muted-foreground">Web evidence appears here after research.</p>
           )}
         </TabsContent>
-        <TabsContent value="chat" className="pt-4 text-muted-foreground">
-          Follow-up questions arrive in a later step.
+        <TabsContent value="chat" className="flex flex-col gap-3 pt-4">
+          <QuotaBanner ctx={ctx} />
+          <DealChat dealId={id} initial={chat} saved={!ctx.demoViewer} limitNote="" />
         </TabsContent>
       </Tabs>
     </main>

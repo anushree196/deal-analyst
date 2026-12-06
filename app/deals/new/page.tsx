@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuotaBanner } from "@/components/quota-banner";
 import { UploadForm } from "@/components/upload-form";
 import { redirect } from "next/navigation";
 import { canWrite, getUserContext } from "@/lib/access";
@@ -17,6 +18,7 @@ export default async function NewDealPage() {
         ← Deals
       </Link>
       <h1 className="text-3xl font-semibold tracking-tight">Analyse a deck</h1>
+      <QuotaBanner ctx={ctx} />
       <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
         <p>
           <strong>Privacy:</strong> this free demo uses Google&apos;s free Gemini tier, which may use inputs to improve Google products. Don&apos;t upload confidential decks.
