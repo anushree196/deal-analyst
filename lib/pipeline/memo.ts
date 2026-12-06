@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import { dropUnknownCitations, SourceRegistry, splitCitations, validateCitations, type Source } from "../citations";
 import { generateJSON } from "../llm";
+import { differs, parseNumber } from "../numbers";
 import { MEMO_SYSTEM, memoPrompt, TEAM_DISCLAIMER } from "../prompts/memo";
 import { hybridSearch } from "../retrieval";
 import type { EvidenceItem } from "../schemas/claims";
@@ -60,17 +61,27 @@ export function buildRegistry(i: MemoInputs) {
 
 const VERDICT_LABEL: Record<string, string> = { supported: "✅ Supported", contradicted: "❌ Contradicted", unverifiable: "❔ Unverifiable" };
 
+/** Other mentions whose value really differs from the main one (same-value repeats aren't conflicts). */
+function conflicting(f: CheckedField) {
+  if (!f.conflict) return [];
+  const main = f.value ?? parseNumber(f.value_text);
+  return f.other_mentions.filter((m) => {
+    const v = parseNumber(m.value_text);
+    return main === null || v === null || differs(main, v);
+  });
+}
+
 export function snapshotTable(i: MemoInputs, slideId: Map<number, string>): string {
   const rows = FIELD_KEYS.filter((k) => !SNAPSHOT_SKIP.includes(k) && i.fields[k]).map((k) => {
     const f = i.fields[k]!;
+    const others = conflicting(f);
     const notes = [
       i.edited.has(k) ? "edited by analyst" : null,
-      f.conflict ? `deck also says ${f.other_mentions.map((m) => `${m.value_text} (slide ${m.slide})`).join(", ")}` : null,
+      others.length ? `deck also says ${others.map((m) => `${m.value_text} (slide ${m.slide})`).join(", ")}` : null,
       f.confidence === "low" ? "low confidence" : null,
     ].filter(Boolean);
-    const cite = f.slide && slideId.has(f.slide) ? `[${slideId.get(f.slide)}]` : "";
-    const others = f.conflict ? f.other_mentions.map((m) => (slideId.has(m.slide) ? `[${slideId.get(m.slide)}]` : "")).join("") : "";
-    return `| ${FIELD_LABELS[k]} | ${cell(f.value_text)}${f.period ? ` (${cell(f.period)})` : ""} | ${cite}${others} | ${notes.join("; ")} |`;
+    const cites = [...new Set([f.slide, ...others.map((m) => m.slide)].flatMap((n) => (slideId.has(n) ? [`[${slideId.get(n)}]`] : [])))].join("");
+    return `| ${FIELD_LABELS[k]} | ${cell(f.value_text)}${f.period ? ` (${cell(f.period)})` : ""} | ${cites} | ${notes.join("; ")} |`;
   });
   return rows.length ? `| Item | Value | Source | Notes |\n|---|---|---|---|\n${rows.join("\n")}` : "No numbers were extracted from the deck.";
 }
@@ -154,7 +165,7 @@ function promptParts(i: MemoInputs, built: ReturnType<typeof buildRegistry>) {
     .map((k) => {
       const f = i.fields[k]!;
       const id = built.slideId.get(f.slide);
-      const conflict = f.conflict ? ` (deck also says ${f.other_mentions.map((m) => `${m.value_text} [${built.slideId.get(m.slide) ?? "?"}]`).join(", ")} — inconsistent)` : "";
+      const conflict = conflicting(f).length ? ` (deck also says ${conflicting(f).map((m) => `${m.value_text} [${built.slideId.get(m.slide) ?? "?"}]`).join(", ")} — inconsistent)` : "";
       return `- ${FIELD_LABELS[k]}: ${f.value_text}${f.period ? ` (${f.period})` : ""} [${id ?? "?"}]${conflict}${i.edited.has(k) ? " (edited by analyst)" : ""}`;
     })
     .join("\n");

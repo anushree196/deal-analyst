@@ -130,7 +130,15 @@ function inputs(): MemoInputs {
     grounding: { status: "verified", score: 1, found_on: null, value_in_quote: true },
     ...p,
   });
-  fields.arr = f({ value_text: "$480k", value: 480000, slide: 6, period: "Sep 2026", conflict: true, other_mentions: [{ value_text: "$520k", slide: 11, quote: "ARR $520k" }] });
+  fields.arr = f({
+    value_text: "$480k",
+    value: 480000,
+    slide: 6,
+    period: "Sep 2026",
+    conflict: true,
+    // A repeat of the same value on the same slide is not a conflict and gets no second chip.
+    other_mentions: [{ value_text: "$520k", slide: 11, quote: "ARR $520k" }, { value_text: "$480k", slide: 6, quote: "ARR $480k" }],
+  });
   fields.burn_monthly = f({ value_text: "$40k", slide: 11 });
   return {
     company: "Loadstar Carbon",

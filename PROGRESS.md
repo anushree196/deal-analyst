@@ -8,11 +8,7 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-- **Session 1.6 — retest uploads (2026-12-06 fix deployed):** first phone test failed: deals were created but the PDF never reached storage (browser → supabase.co direct upload; likely blocked/throttled on the phone's network), and an autofilled old code gave "Wrong access code". Uploads now go through the site itself in 3 MB pieces, and codes are trimmed. Retest step 2 below with the same `UPLOAD_CODE` (type it; don't let the browser fill it). The two stuck "Northstar" deals were deleted (person approved).
-- **Session 1.6 — two steps (~5 min):**
-  1. Vercel → project `firstread-deal-analyst` → Settings → Environment Variables → add `UPLOAD_CODE` = a passphrase only you know (Production). Optional: `UPLOAD_DAILY_LIMIT` (default 3). Then Deployments → ⋯ on the latest → **Redeploy**.
-  2. On your **phone**, open https://firstread-deal-analyst.vercel.app/deals → Loadstar Carbon → check the Memo tab reads well (tap an `S#` chip → it jumps to the source) and the Claims tab shows "contradicted" for ARR and customers. Then tap **Analyse a deck**, upload any public PDF deck with your code, keep the page open ~3 min, and confirm a cited memo appears. Tell Claude Code "1.6 checked" (or what looked wrong).
-- Supabase CLI is logged in and linked; migrations need your OK each time — the CLI asks before changing the hosted DB.
+- Nothing pending. (1.6 phone check passed 2026-12-06: Northstar diligence deck uploaded from a phone → cited memo in ~5 min.)
 
 ## Status
 
@@ -23,7 +19,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 1 | 1.3 Deck ingest + demo data | ✅ | synthetic deck → 12 slides, exact chart values, image slide read |
 | 1 | 1.4 Structured extraction + Numbers tab | ✅ | 17 fields verified on demo deck; both conflicts flagged |
 | 1 | 1.5 Web research agents | ✅ | Buffer deck: 15 pages, 11 Tavily credits |
-| 1 | 1.6 Claim checker + memo v1 + live deploy | 🟡 | built + verified end to end locally; waiting on 👤 phone check |
+| 1 | 1.6 Claim checker + memo v1 + live deploy | ✅ | phone upload → cited memo in ~5 min; contradictions flagged |
 | 2 | 2.1 Auth & teams | ⬜ | |
 | 2 | 2.2 Fund memory (thesis + past memos) | ⬜ | |
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ⬜ | |
@@ -37,7 +33,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 1.6 👤 check, then 2.1
+**Next session:** 2.1
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -94,6 +90,9 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 1.6c — phone check passed — 2026-12-06
+- 👤 uploaded the synthetic Northstar Grid diligence pack (21 slides) from a phone: all 5 stages done in ~5 min; memo "Pass"; ARR, growth, NRR, CAC and runway flagged contradicted with slides; market cited from a real report. Fixed: snapshot showed duplicate chips and listed same-value repeats as conflicts. Not caught (no extraction field for them): AI margin 54% vs 29.8%, pipeline 7.8x vs 3.0x — consider in 2.3/3.3.
 
 ### Session 1.6b — upload fix after phone test — 2026-12-06
 - Phone test: 2 deals created, 0 files in storage (direct browser → supabase.co upload failed), later "Wrong access code" (autofilled old code). Fix: same-origin chunked upload, trimmed codes, `autoComplete="new-password"`, values read from the form at submit, retries, "upload failed" label. Verified in headless Edge (Pixel 7 emulation) against the real DB: 7 MB file → 3 pieces → joined byte-exact → run started; test deals deleted. `pnpm test` 103 passed.
