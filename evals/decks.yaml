@@ -16,89 +16,89 @@
   page: data/demo/_facts.yaml (synthetic; has a planted prompt injection and two number conflicts)
   status: approved
 
-# ---- proposed: decks the founders or company published themselves ----
+# ---- approved 2026-12-06 (the person delegated approval): decks the founders or company published themselves ----
 - id: buffer-seed
   company: Buffer
   round: Seed ($500k)
   as_of: 2011-12
   page: https://buffer.com/resources/the-slide-deck-we-used-to-raise-half-a-million-dollars/
   url: https://www.slideshare.net/Bufferapp/buffer-seedrounddeck
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: carta-series-a
   company: Carta (eShares)
   round: Series A ($7M)
   as_of: 2014-06
   page: https://carta.com/learn/resources/series-a-pitch-deck/
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: airbyte-seed
   company: Airbyte
   round: Seed ($1.8M)
   as_of: 2020-07
   page: https://www.slideshare.net/slideshow/airbyte-seed-deck-250982622/250982622
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: vesti-preseed
   company: Vesti
   round: Pre-seed
   as_of: 2021
   page: https://vesti.substack.com/p/how-we-raised-2m-in-pre-seed-and
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: vesti-seed
   company: Vesti
   round: Seed
   as_of: 2022
   page: https://vesti.substack.com/p/how-we-raised-2m-in-pre-seed-and
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: front-seed
   company: Front
   round: Seed ($3M)
   as_of: 2014
   page: Mathilde Collin's Medium posts publishing Front's decks
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: front-series-a
   company: Front
   round: Series A ($10M)
   as_of: 2016-01
   page: Mathilde Collin's Medium posts publishing Front's decks
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: front-series-b
   company: Front
   round: Series B ($66M)
   as_of: 2018-01
   page: Mathilde Collin's Medium posts publishing Front's decks
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: mixpanel-series-b
   company: Mixpanel
   round: Series B ($65M)
   as_of: 2014-12
   page: Suhail Doshi's blog post publishing the deck
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: moz-series-b
   company: Moz (SEOmoz)
   round: Series B (attempt)
   as_of: 2011
   page: Rand Fishkin's blog post publishing the deck
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: linkedin-series-b
   company: LinkedIn
   round: Series B
   as_of: 2004
   page: https://www.reidhoffman.org/linkedin-pitch-to-greylock/
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: alan-series-a
   company: Alan
   round: Series A
   as_of: 2018
   page: Alan publishes its fundraising decks openly (blog / Medium)
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: pitch-series-b
   company: Pitch
   round: Series B ($85M)
   as_of: 2021
   page: https://pitch.com/blog/how-we-built-the-pitch-deck-for-our-85m-series-b
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand
 - id: airbnb-seed
   company: Airbnb
   round: Seed
   as_of: 2009
   page: Widely republished; original from the founders (check a founder-linked copy)
-  status: proposed
+  status: approved # needs evals/decks/<id>.pdf saved by hand

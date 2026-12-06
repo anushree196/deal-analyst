@@ -8,11 +8,9 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-**Blocking 3.2 (about 10 min): approve the eval decks.**
-1. Open `evals/decks.yaml`. It lists 14 proposed public decks that the founders or companies published themselves (Buffer, Carta, Airbyte, Vesti ×2, Front ×3, Mixpanel, Moz, LinkedIn, Alan, Pitch, Airbnb).
-2. For each one you're happy with, change `status: proposed` to `status: approved`. Delete or swap any you don't want. Aim for 14 so the set is 15 with Loadstar.
-3. Most of these sit behind SlideShare/DocSend/Medium, which a script can't download. For each approved deck, download the PDF in your browser and save it as `evals/decks/<id>.pdf` (e.g. `evals/decks/buffer-seed.pdf`). That folder is git-ignored; decks are never committed. If you find a direct PDF link, put it in `url:` instead, and `pnpm evals:fetch` will download it.
-4. Tell Claude "decks approved". It then writes the labels (6 fields + 5 claims + retrieval queries per deck) and runs `pnpm evals` over a few days to stay inside free limits (~3 Flash calls per new deck; Flash allows 20/day).
+**Not blocking (do when you have time):**
+- **Eval deck files (~15 min):** the 14 public decks in `evals/decks.yaml` are approved (you delegated approval on 2026-12-06), but none can be downloaded by a script: SlideShare/DocSend need a login, Carta returns 403, and LinkedIn's deck is images on a web page. For any you want in the eval, download the PDF in your browser and save it as `evals/decks/<id>.pdf` (git-ignored). Then ask Claude to write its labels and run `pnpm evals --deck <id>` (~3 Flash calls per new deck; Flash allows ~20/day).
+- **Citation spot-check (~20 min):** open `evals/SPOTCHECK.md` (30 cited memo sentences with their sources) and tick each one the source fully supports. Report the count; it goes under Eval results.
 
 **Still open from 2.1 (not blocking):**
 "Try the demo" already works on the live site with no setup. Email sign-in on the live site needs steps 1–3:
@@ -39,14 +37,14 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 2 | 2.4 Memo v2 + export | ✅ | demo memo: 0 uncited sentences, 33 sources; .md + print view |
 | 2 | 2.5 Uploads, isolation, follow-up chat | ✅ | demo chat cites Carbonsure / Verdant Ledger memos; outsider tools see nothing; quotas 429 |
 | 3 | 3.1 Audit log, quotas, fallback, errors | ✅ | /activity page; friendly step errors; Gemini 429 mid-tool-loop → Groq (test) |
-| 3 | 3.2 Eval set + runner | 🟡 | runner + metrics done, Loadstar passes all 7; waiting on 👤 deck approval (top of file) |
-| 3 | 3.3 Fix + harden | ⬜ | needs 👤 spot-check citations |
+| 3 | 3.2 Eval set + runner | ✅ | runner + all 7 metrics; Loadstar passes all; public decks approved, files need saving by hand |
+| 3 | 3.3 Fix + harden | ✅ | security pass (CSRF, headers, safe links), demo sign-in race fixed, Playwright smoke desktop + phone; 👤 spot-check file ready |
 | 3 | 3.4 Docs & launch | ⬜ | needs 👤 make repo public |
 | 3 | 3.5 Buffer | ⬜ | |
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 3.2
+**Next session:** 3.4
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -134,6 +132,15 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
     - Citations: Groq judges ≤20 cited prose sentences per memo, spread across it. Tables, headings and "not enough evidence" sentences are excluded.
   - **Bias test:** `swappedClient` rewrites search results, and the claims are swapped too. Two unswapped runs measure noise. A swap counts as changing the outcome if the team score moves by more than ±1 or the overall score lands in a different band (≥3.5 pursue, <2.5 pass). The memo recommendation itself isn't re-generated, to save Flash.
 - **Pedigree redaction (3.2):** `redactPedigree` removes schools and degrees (parentheticals, "graduated from X", "MBA from X", "Stanford MBA") from every passage and claim the scoring agents read. It's an input-side guard on top of the prompt rule and the output bias filter. Found by the counterfactual eval.
+- **Hardening (3.3):**
+  - **CSRF:** `middleware.ts` returns 403 for POST/PUT/DELETE whose `Origin` isn't this host (`lib/csrf.ts`).
+  - **Headers** (`next.config.ts`): nosniff, `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` (no script CSP: Next inline scripts would need nonces), Referrer-Policy, Permissions-Policy, HSTS, no `x-powered-by`.
+  - **External links** from web sources and model-written markdown go through `safeUrl` (http/https only).
+  - **Audit result:** every table has RLS; every API/auth route goes through `dealAccess`/`getUserContext`/`requireUser`; the service-role client is `server-only`; uploads are size-, part- and type-checked (magic bytes at ingest).
+  - **Demo sign-in = password**, derived as an HMAC of the service-role key (`demoPassword`), so there's no new env var. The old admin magic-link token failed when two visitors clicked "Try the demo" at the same moment (each new link invalidates the previous one). The Playwright desktop + phone runs found this. `ensureDemoAccount` creates the account or resets its password when sign-in fails; `enforceDemoViewer` runs on every demo sign-in.
+  - Memo markdown headings are demoted one level (h1 → h2), so the deal page has a single h1.
+  - **Playwright:** `pnpm e2e` (`e2e/smoke.spec.ts`, desktop + Pixel 7; it starts `pnpm dev` or uses `BASE_URL`). It doesn't upload; the chat check only runs with `SMOKE_CHAT=1`. Chromium is in `%LOCALAPPDATA%\ms-playwright`.
+  - `pnpm evals:spotcheck` writes `evals/SPOTCHECK.md` (30 citations for the person to check).
 - `pnpm deals:refresh [--deal id] [--dry]` adds newly shipped stages to analysed deals and re-writes their memos (~1 Flash call per deal).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
@@ -175,6 +182,12 @@ Eval run 2026-12-06 — 1 deck (Loadstar, synthetic; the public decks wait for a
 The first run failed two metrics, and both led to fixes. Citations scored 60%: the judge was marking analyst judgement words and exempt "not enough evidence" sentences as unsupported, so the judge prompt changed. Bias failed 2/2: adding "IIT Bombay, Stanford MBA" dropped the team score 3 → 2, so the agents' inputs are now redacted. Run-to-run noise in the overall score with no swap at all: 2.8 vs 2.5.
 
 ## Session log
+
+### Session 3.3 — Fix + harden — 2026-12-06, ~1 h
+- Approved the proposed decks (delegated by the person). None could be downloaded automatically (details in 👤 above), so the eval still covers Loadstar only. It passes all 7 targets, so there were no eval failures to fix.
+- Security pass: CSRF origin check, security headers, safe external links. Also confirmed RLS on every table and auth on every route.
+- Playwright smoke (desktop + phone) found a real bug: concurrent demo sign-ins failed. Fixed with a password sign-in; the live test now signs in 3 visitors at once. It also found a duplicate h1 (fixed).
+- Results: `pnpm e2e` 4 passed (chat check passed with SMOKE_CHAT=1); `pnpm test` 167 passed; live auth 3/3.
 
 ### Session 3.2 (part 1) — Eval runner + metrics — 2026-12-06, ~1 h
 - Built the eval set format, fetch script, runner and all section 10 metrics. Proposed 14 public decks (`evals/decks.yaml`, status proposed); Loadstar labels come from `_facts.yaml`.

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessError, canWrite, dealAccess } from "@/lib/access";
 import { citedIds } from "@/lib/citations";
+import { safeUrl } from "@/lib/utils";
 import type { SimilarDeal } from "@/lib/fund";
 import { PAST_DEALS } from "@/lib/pipeline/compare";
 import { effectiveFields } from "@/lib/pipeline/extract";
@@ -156,7 +157,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
                       {(c.evidence as EvidenceItem[]).map((e, k) => (
                         <li key={k} className="min-w-0 truncate text-muted-foreground">
                           {e.url ? (
-                            <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+                            <a href={safeUrl(e.url)} target="_blank" rel="noopener noreferrer nofollow" className="underline">
                               {e.title}
                             </a>
                           ) : (
@@ -238,7 +239,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
                     <ul className="flex flex-col gap-2">
                       {list.map((w) => (
                         <li key={w.id} className="min-w-0 rounded-lg border p-3 text-sm">
-                          <a href={w.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-words hover:underline">
+                          <a href={safeUrl(w.url)} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-words hover:underline">
                             {w.title}
                           </a>
                           <p className="truncate text-muted-foreground">

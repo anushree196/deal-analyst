@@ -90,3 +90,26 @@ describe("provider fallback in a tool loop", () => {
     expect(res).toMatchObject({ provider: "groq", text: "ok" });
   });
 });
+
+describe("safeUrl", () => {
+  it("keeps http(s) links and drops script/data URLs", async () => {
+    const { safeUrl } = await import("@/lib/utils");
+    expect(safeUrl("https://example.com/a?b=1")).toBe("https://example.com/a?b=1");
+    expect(safeUrl("javascript:alert(1)")).toBeUndefined();
+    expect(safeUrl("data:text/html,<script>")).toBeUndefined();
+    expect(safeUrl("not a url")).toBeUndefined();
+    expect(safeUrl(null)).toBeUndefined();
+  });
+});
+
+describe("isCrossSiteWrite", () => {
+  it("blocks writes from other sites only", async () => {
+    const { isCrossSiteWrite } = await import("@/lib/csrf");
+    expect(isCrossSiteWrite("POST", "https://evil.test", "app.test")).toBe(true);
+    expect(isCrossSiteWrite("POST", "null", "app.test")).toBe(true);
+    expect(isCrossSiteWrite("POST", "https://app.test", "app.test")).toBe(false);
+    expect(isCrossSiteWrite("PUT", "http://localhost:3000", "localhost:3000")).toBe(false);
+    expect(isCrossSiteWrite("GET", "https://evil.test", "app.test")).toBe(false);
+    expect(isCrossSiteWrite("POST", null, "app.test")).toBe(false);
+  });
+});

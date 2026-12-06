@@ -63,11 +63,15 @@ describe.skipIf(!LIVE)("sign-in, workspaces and the demo account (live)", () => 
   });
 
   it.skipIf(!LIVE)("the shared demo account is a viewer only and can't upload", async () => {
-    const { demoSignInToken, demoViewerEmail } = await import("@/lib/workspace");
-    const hash = await demoSignInToken(admin);
+    const { demoPassword, demoViewerEmail, enforceDemoViewer, ensureDemoAccount } = await import("@/lib/workspace");
+    await ensureDemoAccount(admin);
     const demo = anonClient();
-    const { data, error } = await demo.auth.verifyOtp({ token_hash: hash, type: "email" });
+    // Several visitors at once must all get in (magic-link tokens used to invalidate each other).
+    const many = await Promise.all([anonClient(), anonClient(), anonClient()].map((c) => c.auth.signInWithPassword({ email: demoViewerEmail(), password: demoPassword() })));
+    expect(many.map((r) => r.error)).toEqual([null, null, null]);
+    const { data, error } = await demo.auth.signInWithPassword({ email: demoViewerEmail(), password: demoPassword() });
     expect(error).toBeNull();
+    await enforceDemoViewer(admin, data.user!.id);
     expect(data.user?.email).toBe(demoViewerEmail());
 
     const { data: m } = await demo.from("memberships").select("role").eq("user_id", data.user!.id);

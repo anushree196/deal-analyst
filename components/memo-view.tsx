@@ -1,4 +1,5 @@
 import ReactMarkdown from "react-markdown";
+import { safeUrl } from "@/lib/utils";
 import remarkGfm from "remark-gfm";
 import type { Source } from "@/lib/citations";
 
@@ -27,7 +28,7 @@ export function SourceList({ sources, prefix = "src" }: { sources: Source[]; pre
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="font-mono text-xs">{s.id}</span>
             {s.url ? (
-              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-words hover:underline">
+              <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-words hover:underline">
                 {s.title}
               </a>
             ) : (
@@ -49,8 +50,9 @@ export function MemoView({ body, sources }: { body: string; sources: Source[] })
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          h1: ({ children }) => <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>,
-          h2: ({ children }) => <h2 className="mt-4 text-lg font-semibold">{children}</h2>,
+          // Demoted one level: the page already has its own h1.
+          h1: ({ children }) => <h2 className="text-2xl font-semibold tracking-tight">{children}</h2>,
+          h2: ({ children }) => <h3 className="mt-4 text-lg font-semibold">{children}</h3>,
           blockquote: ({ children }) => <blockquote className="rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-amber-950 dark:bg-amber-950 dark:text-amber-50">{children}</blockquote>,
           ul: ({ children }) => <ul className="list-disc space-y-1 pl-6">{children}</ul>,
           table: ({ children }) => (
@@ -64,7 +66,7 @@ export function MemoView({ body, sources }: { body: string; sources: Source[] })
             const m = /^#src-(S\d+)$/.exec(href ?? "");
             if (m) return <CitationChip id={m[1]} source={byId.get(m[1])} />;
             return (
-              <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+              <a href={safeUrl(href)} target="_blank" rel="noopener noreferrer nofollow" className="underline">
                 {children}
               </a>
             );

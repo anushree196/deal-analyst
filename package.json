@@ -15,7 +15,9 @@
     "demo:seed": "tsx --conditions=react-server scripts/seed-demo.ts",
     "deals:refresh": "tsx --conditions=react-server scripts/refresh-deals.ts",
     "evals": "tsx --conditions=react-server scripts/evals.ts",
-    "evals:fetch": "tsx scripts/fetch-eval-decks.ts"
+    "evals:fetch": "tsx scripts/fetch-eval-decks.ts",
+    "evals:spotcheck": "tsx --conditions=react-server scripts/spotcheck.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "0.7.0",
@@ -38,6 +40,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@next/env": "15.5.29",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

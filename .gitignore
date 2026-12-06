@@ -43,3 +43,7 @@ next-env.d.ts
 
 # eval decks (copyright of their companies; only URLs are committed)
 /evals/decks/
+
+# playwright
+/test-results/
+/playwright-report/
