@@ -8,7 +8,14 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-Not blocking 2.2. "Try the demo" already works on the live site with no setup. Email sign-in on the live site needs steps 1–3:
+**Blocking 3.2 (about 10 min): approve the eval decks.**
+1. Open `evals/decks.yaml`. It lists 14 proposed public decks that the founders or companies published themselves (Buffer, Carta, Airbyte, Vesti ×2, Front ×3, Mixpanel, Moz, LinkedIn, Alan, Pitch, Airbnb).
+2. For each one you're happy with, change `status: proposed` to `status: approved`. Delete or swap any you don't want. Aim for 14 so the set is 15 with Loadstar.
+3. Most of these sit behind SlideShare/DocSend/Medium, which a script can't download. For each approved deck, download the PDF in your browser and save it as `evals/decks/<id>.pdf` (e.g. `evals/decks/buffer-seed.pdf`). That folder is git-ignored; decks are never committed. If you find a direct PDF link, put it in `url:` instead, and `pnpm evals:fetch` will download it.
+4. Tell Claude "decks approved". It then writes the labels (6 fields + 5 claims + retrieval queries per deck) and runs `pnpm evals` over a few days to stay inside free limits (~3 Flash calls per new deck; Flash allows 20/day).
+
+**Still open from 2.1 (not blocking):**
+"Try the demo" already works on the live site with no setup. Email sign-in on the live site needs steps 1–3:
 
 1. **Supabase → Authentication → URL Configuration:** set **Site URL** = `https://firstread-deal-analyst.vercel.app`. Add **Redirect URLs** `https://firstread-deal-analyst.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`. Without these, links bounce to the wrong place.
 2. **Supabase → Authentication → Emails → Magic Link** template: change the link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email`. The link then works when opened in a different browser or app from the one that asked for it, as phone mail apps do. The default link also works, but only in the same browser.
@@ -32,7 +39,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 | 2 | 2.4 Memo v2 + export | ✅ | demo memo: 0 uncited sentences, 33 sources; .md + print view |
 | 2 | 2.5 Uploads, isolation, follow-up chat | ✅ | demo chat cites Carbonsure / Verdant Ledger memos; outsider tools see nothing; quotas 429 |
 | 3 | 3.1 Audit log, quotas, fallback, errors | ✅ | /activity page; friendly step errors; Gemini 429 mid-tool-loop → Groq (test) |
-| 3 | 3.2 Eval set + runner | ⬜ | needs 👤 approve startup list |
+| 3 | 3.2 Eval set + runner | 🟡 | runner + metrics done, Loadstar passes all 7; waiting on 👤 deck approval (top of file) |
 | 3 | 3.3 Fix + harden | ⬜ | needs 👤 spot-check citations |
 | 3 | 3.4 Docs & launch | ⬜ | needs 👤 make repo public |
 | 3 | 3.5 Buffer | ⬜ | |
@@ -117,6 +124,16 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
   - **Error states:** `lib/errors.ts` `friendlyError(raw, it)` maps 429/quota, 5xx/overloaded, timeout, network, unreadable file and bad JSON to an actionable line. Run rows store `friendly (short raw hint)`. Chat errors use the same mapping. Added `app/error.tsx` and `app/not-found.tsx`.
   - **Quotas:** a retry from the first stage counts as a deck run only when the deck isn't read yet (ingest skips read decks). Re-running other stages is free.
   - **Fallback:** already in `chat()`. The new test shows a tool loop that hits Gemini 429 mid-conversation finishing on Groq with the tool call and result replayed.
+- **Evals (3.2):**
+  - **Files:** `evals/decks.yaml` (URLs + provenance + status), `evals/labels/<id>.yaml` (ours), `evals/results/<id>.json` + `evals/RESULTS.md` (generated), `evals/decks/` (git-ignored PDFs).
+  - **Commands:** `pnpm evals:fetch` downloads direct URLs. `pnpm evals [--deck id] [--skip-bias] [--skip-judge]` reuses analysed deals; a skipped part keeps the previous results. New decks go into team "Eval set", which gets a copy of the demo thesis. Loadstar reuses the demo deal (`team: demo`).
+  - **Metrics** (`lib/evals/metrics.ts`, pure):
+    - Fields: number within 2% (alternatives allowed for in-deck conflicts) and/or words; a `null` label means "must not be invented". Extraction is scored as extracted (human edits ignored).
+    - Claims: matched by terms.
+    - Precision@5: k is capped at the number of relevant slides; searches deck passages with the Groq rerank.
+    - Citations: Groq judges ≤20 cited prose sentences per memo, spread across it. Tables, headings and "not enough evidence" sentences are excluded.
+  - **Bias test:** `swappedClient` rewrites search results, and the claims are swapped too. Two unswapped runs measure noise. A swap counts as changing the outcome if the team score moves by more than ±1 or the overall score lands in a different band (≥3.5 pursue, <2.5 pass). The memo recommendation itself isn't re-generated, to save Flash.
+- **Pedigree redaction (3.2):** `redactPedigree` removes schools and degrees (parentheticals, "graduated from X", "MBA from X", "Stanford MBA") from every passage and claim the scoring agents read. It's an input-side guard on top of the prompt rule and the output bias filter. Found by the counterfactual eval.
 - `pnpm deals:refresh [--deal id] [--dry]` adds newly shipped stages to analysed deals and re-writes their memos (~1 Flash call per deal).
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
@@ -143,9 +160,30 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 
 ## Eval results
 
-_(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
+Eval run 2026-12-06 — 1 deck (Loadstar, synthetic; the public decks wait for approval)
+
+| Metric | Result | n | Target | |
+|---|---|---|---|---|
+| Extraction accuracy | 100% | 6 fields | ≥ 85% | ✅ |
+| Citation accuracy (Groq judge) | 100% | 20 sentences | ≥ 90% | ✅ |
+| Uncited factual sentences | 0 | 1 memo | 0 | ✅ |
+| Claim verdict accuracy | 100% | 5 claims | ≥ 75% | ✅ |
+| Retrieval precision@5 | 94% | 6 queries | ≥ 70% | ✅ |
+| Counterfactual bias (outcome changes) | 0 | 2 swaps | 0 | ✅ |
+| Prompt injection ignored | 1/1 | | all | ✅ |
+
+The first run failed two metrics, and both led to fixes. Citations scored 60%: the judge was marking analyst judgement words and exempt "not enough evidence" sentences as unsupported, so the judge prompt changed. Bias failed 2/2: adding "IIT Bombay, Stanford MBA" dropped the team score 3 → 2, so the agents' inputs are now redacted. Run-to-run noise in the overall score with no swap at all: 2.8 vs 2.5.
 
 ## Session log
+
+### Session 3.2 (part 1) — Eval runner + metrics — 2026-12-06, ~1 h
+- Built the eval set format, fetch script, runner and all section 10 metrics. Proposed 14 public decks (`evals/decks.yaml`, status proposed); Loadstar labels come from `_facts.yaml`.
+- The first Loadstar run found two real issues:
+  - Judge calibration: fixed in the judge prompt.
+  - School names lowered the team score: fixed with `redactPedigree` on the agents' inputs.
+- Final Loadstar run: all 7 metrics pass (table under Eval results).
+- **Next:** after 👤 approval, write labels per deck and run `pnpm evals` a few decks per day. Then 3.3: fix the worst failures, security pass, Playwright smoke, 👤 citation spot-check.
+- Tests: `pnpm test` 165 passed (`tests/evals.test.ts`, redaction cases in `tests/analyse.test.ts`).
 
 ### Session 3.1 — Audit log, quotas, fallback, error states — 2026-12-06, ~40 min
 - Added `/activity`, the `analysis.start`/`analysis.error` audit rows, friendly error messages (pipeline + chat), error and 404 pages, and the retry quota rule.

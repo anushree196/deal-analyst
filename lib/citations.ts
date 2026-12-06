@@ -96,7 +96,7 @@ export function dropUnknownCitations(text: string, known: Iterable<string>): str
 }
 
 /** Sentences that say evidence is missing don't need a source. */
-const NO_EVIDENCE = /\b(not enough evidence|unverifiable|no (independent )?(evidence|source)s?\b|could not be verified|cannot be verified)/i;
+export const NO_EVIDENCE = /\b(not enough evidence|unverifiable|no (independent )?(evidence|source)s?\b|could not be verified|cannot be verified)/i;
 
 /**
  * Factual sentences with no [S#] (questions and "not enough evidence" statements excluded).

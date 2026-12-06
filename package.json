@@ -13,7 +13,9 @@
     "demo:deck": "tsx scripts/build-demo-deck.ts",
     "demo:data": "tsx scripts/generate-demo-data.ts",
     "demo:seed": "tsx --conditions=react-server scripts/seed-demo.ts",
-    "deals:refresh": "tsx --conditions=react-server scripts/refresh-deals.ts"
+    "deals:refresh": "tsx --conditions=react-server scripts/refresh-deals.ts",
+    "evals": "tsx --conditions=react-server scripts/evals.ts",
+    "evals:fetch": "tsx scripts/fetch-eval-decks.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.7.0",

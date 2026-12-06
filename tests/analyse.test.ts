@@ -112,3 +112,15 @@ describe("agents", () => {
     expect(sys).toContain("Never mention or weigh school");
   });
 });
+
+describe("redactPedigree", () => {
+  it("removes schools and degrees but keeps job-relevant experience", async () => {
+    const { redactPedigree } = await import("@/lib/pipeline/analyse");
+    expect(redactPedigree("Ananya Kulkarni, CEO (IIT Bombay, Stanford MBA) — 8 years running freight operations")).toBe("Ananya Kulkarni, CEO — 8 years running freight operations");
+    expect(redactPedigree("Rohan Mehta, CTO, MIT PhD, built telematics pipelines")).toBe("Rohan Mehta, CTO, [education omitted], built telematics pipelines");
+    expect(redactPedigree("She graduated from Harvard Business School and ran sales at Flexport")).toBe("She [education omitted] and ran sales at Flexport");
+    expect(redactPedigree("MBA from Wharton; 10 years at Maersk")).toBe("[education omitted]; 10 years at Maersk");
+    expect(redactPedigree("ARR $480k, 23 shippers (Sep 2026)")).toBe("ARR $480k, 23 shippers (Sep 2026)");
+    expect(redactPedigree("Built the billing system at Stripe")).toBe("Built the billing system at Stripe");
+  });
+});

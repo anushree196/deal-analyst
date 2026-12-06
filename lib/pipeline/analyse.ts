@@ -47,6 +47,23 @@ const BIAS_TERMS = [
   /\b(pedigree|prestigious|elite|top-tier (school|firm|employer)|ex-(Google|McKinsey|Goldman))\b/i,
 ];
 
+const SCHOOLS = String.raw`IIT|IIM|BITS|Stanford|Harvard|MIT|Oxford|Cambridge|Wharton|INSEAD|Yale|Princeton|Berkeley|Caltech|Columbia|LSE|Ivy League`;
+const DEGREES = String.raw`MBA|PhD|Ph\.D\.?|BTech|B\.Tech|MTech|M\.Tech|BSc|MSc|BA|MA|BS|MS`;
+const EDU_WORDS = String.raw`universit(?:y|ies)|college|school|alma mater|alumn\w*|graduat\w*|degree|${DEGREES}|${SCHOOLS}`;
+
+/**
+ * Removes education / pedigree mentions before the scoring agents read a text (PLAN.md 8: never
+ * school prestige). Done on the input so a school name can't sway a score even if the model
+ * ignores the rule; the counterfactual eval showed it did. Pure.
+ */
+export function redactPedigree(text: string): string {
+  return text
+    .replace(new RegExp(String.raw`\s*\([^()]*\b(?:${EDU_WORDS})\b[^()]*\)`, "gi"), "")
+    .replace(new RegExp(String.raw`\b(?:graduated from|graduate of|degree from|studied at|alumn\w* of)\s+(?:the\s+)?[A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,4}`, "g"), "[education omitted]")
+    .replace(new RegExp(String.raw`\b(?:${DEGREES})\s+(?:from|at)\s+[A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,4}`, "g"), "[education omitted]")
+    .replace(new RegExp(String.raw`\b(?:${SCHOOLS})\b(?:\s+[A-Z][\w&.-]*){0,3}(?:\s+(?:${DEGREES}))?\b`, "g"), "[education omitted]");
+}
+
 /** Sentences that break the bias rules (PLAN.md section 8). Pure. */
 export function biasViolations(text: string): string[] {
   return sentences(text).filter((s) => BIAS_TERMS.some((re) => re.test(s)));
@@ -159,7 +176,7 @@ async function runAgent(client: SupabaseClient, i: AnalyseInputs, d: Dimension) 
   const claims = i.claims
     .map((c) => {
       const ids = [c.slide != null ? slideId(c.slide, c.text) : null, ...(c.evidence ?? []).slice(0, 2).map((e) => (e.kind === "slide" && e.slide != null ? slideId(e.slide, e.text) : reg.add(`ev:${e.url ?? e.title}`, { kind: "web_page", title: e.title, url: e.url ?? null, date: e.date ?? null, text: e.text.slice(0, PASSAGE_CHARS) })))].filter(Boolean);
-      return `- "${c.text}" — ${c.verdict ?? "not checked"}${c.rationale ? `: ${c.rationale}` : ""} ${ids.map((x) => `[${x}]`).join("")}`;
+      return `- "${redactPedigree(c.text)}" — ${c.verdict ?? "not checked"}${c.rationale ? `: ${redactPedigree(c.rationale)}` : ""} ${ids.map((x) => `[${x}]`).join("")}`;
     })
     .join("\n");
 
@@ -186,7 +203,7 @@ async function runAgent(client: SupabaseClient, i: AnalyseInputs, d: Dimension) 
   const docs = () =>
     reg
       .list()
-      .map((s) => `<document id="${s.id}" source="${[s.kind === "slide" ? "deck" : s.kind, s.title, s.url, s.date].filter(Boolean).join(" · ").replace(/"/g, "'")}">\n${s.text}\n</document>`)
+      .map((s) => `<document id="${s.id}" source="${[s.kind === "slide" ? "deck" : s.kind, s.title, s.url, s.date].filter(Boolean).join(" · ").replace(/"/g, "'")}">\n${redactPedigree(s.text)}\n</document>`)
       .join("\n");
 
   const schema = d === "thesis_fit" ? ThesisFitOutputSchema : AgentOutputSchema;

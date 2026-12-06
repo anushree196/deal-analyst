@@ -1,0 +1,104 @@
+# Eval decks (PLAN.md 10). Decks stay the copyright of their companies: only URLs live here, the
+# files are downloaded at eval time into evals/decks/ (git-ignored) by `pnpm evals:fetch`.
+#
+# status: approved = in the eval set · proposed = waiting for the person's OK (session 3.2)
+# url:    direct PDF link (fetched automatically). Hosts that need a login (SlideShare, DocSend)
+#         can't be fetched by a script: save the PDF by hand as evals/decks/<id>.pdf.
+# page:   where the founders / company published the deck (provenance).
+# as_of:  when the deck was used. Prompts get this date to limit hindsight from today's web.
+
+- id: loadstar
+  company: Loadstar Carbon
+  round: Seed
+  as_of: 2026-11
+  file: data/demo/loadstar-carbon-deck.pdf
+  team: demo # reuse the analysed demo deal (no extra Flash calls)
+  page: data/demo/_facts.yaml (synthetic; has a planted prompt injection and two number conflicts)
+  status: approved
+
+# ---- proposed: decks the founders or company published themselves ----
+- id: buffer-seed
+  company: Buffer
+  round: Seed ($500k)
+  as_of: 2011-12
+  page: https://buffer.com/resources/the-slide-deck-we-used-to-raise-half-a-million-dollars/
+  url: https://www.slideshare.net/Bufferapp/buffer-seedrounddeck
+  status: proposed
+- id: carta-series-a
+  company: Carta (eShares)
+  round: Series A ($7M)
+  as_of: 2014-06
+  page: https://carta.com/learn/resources/series-a-pitch-deck/
+  status: proposed
+- id: airbyte-seed
+  company: Airbyte
+  round: Seed ($1.8M)
+  as_of: 2020-07
+  page: https://www.slideshare.net/slideshow/airbyte-seed-deck-250982622/250982622
+  status: proposed
+- id: vesti-preseed
+  company: Vesti
+  round: Pre-seed
+  as_of: 2021
+  page: https://vesti.substack.com/p/how-we-raised-2m-in-pre-seed-and
+  status: proposed
+- id: vesti-seed
+  company: Vesti
+  round: Seed
+  as_of: 2022
+  page: https://vesti.substack.com/p/how-we-raised-2m-in-pre-seed-and
+  status: proposed
+- id: front-seed
+  company: Front
+  round: Seed ($3M)
+  as_of: 2014
+  page: Mathilde Collin's Medium posts publishing Front's decks
+  status: proposed
+- id: front-series-a
+  company: Front
+  round: Series A ($10M)
+  as_of: 2016-01
+  page: Mathilde Collin's Medium posts publishing Front's decks
+  status: proposed
+- id: front-series-b
+  company: Front
+  round: Series B ($66M)
+  as_of: 2018-01
+  page: Mathilde Collin's Medium posts publishing Front's decks
+  status: proposed
+- id: mixpanel-series-b
+  company: Mixpanel
+  round: Series B ($65M)
+  as_of: 2014-12
+  page: Suhail Doshi's blog post publishing the deck
+  status: proposed
+- id: moz-series-b
+  company: Moz (SEOmoz)
+  round: Series B (attempt)
+  as_of: 2011
+  page: Rand Fishkin's blog post publishing the deck
+  status: proposed
+- id: linkedin-series-b
+  company: LinkedIn
+  round: Series B
+  as_of: 2004
+  page: https://www.reidhoffman.org/linkedin-pitch-to-greylock/
+  status: proposed
+- id: alan-series-a
+  company: Alan
+  round: Series A
+  as_of: 2018
+  page: Alan publishes its fundraising decks openly (blog / Medium)
+  status: proposed
+- id: pitch-series-b
+  company: Pitch
+  round: Series B ($85M)
+  as_of: 2021
+  page: https://pitch.com/blog/how-we-built-the-pitch-deck-for-our-85m-series-b
+  status: proposed
+- id: airbnb-seed
+  company: Airbnb
+  round: Seed
+  as_of: 2009
+  page: Widely republished; original from the founders (check a founder-linked copy)
+  status: proposed

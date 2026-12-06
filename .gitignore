@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# eval decks (copyright of their companies; only URLs are committed)
+/evals/decks/
