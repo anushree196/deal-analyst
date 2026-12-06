@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessError, canWrite, dealAccess } from "@/lib/access";
 import { citedIds } from "@/lib/citations";
+import type { SimilarDeal } from "@/lib/fund";
+import { PAST_DEALS } from "@/lib/pipeline/compare";
 import { effectiveFields } from "@/lib/pipeline/extract";
 import { hostOf, TOPICS, type Topic } from "@/lib/pipeline/research";
 import { getRuns, STAGES } from "@/lib/pipeline/runner";
@@ -37,14 +39,16 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   const { client, deal, role } = access;
   const writable = canWrite(role);
 
-  const [runs, extraction, claims, pages, memoRow] = await Promise.all([
+  const [runs, extraction, claims, pages, memoRow, pastRow] = await Promise.all([
     getRuns(client, id),
     client.from("extractions").select("json, edited_json, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     client.from("claims").select("id, text, category, slide, quote, verdict, rationale, evidence").eq("deal_id", id).order("slide"),
     // The first chunk of each saved web page carries its title, URL and research topic.
     client.from("chunks").select("document_id, metadata").eq("deal_id", id).eq("kind", "web_page").eq("char_start", 0),
     client.from("memos").select("body_md, sources, recommendation, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    client.from("analyses").select("sources").eq("deal_id", id).eq("dimension", PAST_DEALS).maybeSingle(),
   ]);
+  const pastDeals = (pastRow.data?.sources ?? []) as SimilarDeal[];
   const memo = memoRow.data as { body_md: string; sources: MemoSources; recommendation: Recommendation | null; created_at: string } | null;
   const memoCited = memo ? new Set(citedIds(memo.body_md)) : new Set<string>();
   const claimOrder: Record<string, number> = { contradicted: 0, unverifiable: 1, supported: 2 };
@@ -169,6 +173,33 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         </TabsContent>
 
         <TabsContent value="evidence" className="flex flex-col gap-6 pt-4">
+          {pastRow.data && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium">Similar past deals (fund memory)</h2>
+              {pastDeals.length ? (
+                <ul className="grid gap-2 sm:grid-cols-3">
+                  {pastDeals.map((p) => (
+                    <li key={p.documentId} className="flex min-w-0 flex-col gap-1 rounded-lg border p-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{p.company ?? p.title}</span>
+                        {p.decision && <Badge variant={p.decision === "invested" ? "default" : "secondary"}>{p.decision}</Badge>}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {p.title}
+                        {p.date ? ` · ${p.date}` : ""}
+                      </p>
+                      {p.reason && <p>{p.reason}</p>}
+                      <p className="line-clamp-3 text-muted-foreground">{p.passage.replace(/^#+\s.*\n+/, "")}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No past memos in fund memory yet. <Link href="/fund" className="underline">Add some</Link> to compare new deals with your history.
+                </p>
+              )}
+            </section>
+          )}
           {web.length ? (
             <>
               {TOPICS.map((topic) => {

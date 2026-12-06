@@ -8,9 +8,21 @@ export async function SiteHeader() {
   return (
     <header className="border-b">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-sm">
-        <Link href={ctx ? "/deals" : "/"} className="font-semibold">
-          Deal Analyst
-        </Link>
+        <nav className="flex items-center gap-4">
+          <Link href={ctx ? "/deals" : "/"} className="font-semibold">
+            Deal Analyst
+          </Link>
+          {ctx && (
+            <>
+              <Link href="/deals" className="text-muted-foreground hover:text-foreground">
+                Deals
+              </Link>
+              <Link href="/fund" className="text-muted-foreground hover:text-foreground">
+                Fund
+              </Link>
+            </>
+          )}
+        </nav>
         {ctx ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {ctx.teams.length > 1 ? (

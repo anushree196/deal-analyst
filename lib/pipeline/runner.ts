@@ -3,6 +3,7 @@
 // The deal page keeps calling advance until all stages are done.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runClaims } from "./claims";
+import { runCompare } from "./compare";
 import { runExtract } from "./extract";
 import { ingestDeck } from "./ingest";
 import { runMemo } from "./memo";
@@ -59,6 +60,11 @@ async function researchStage(ctx: StageContext): Promise<StageOutcome> {
   return { provider: r.spend.firecrawl ? "tavily+firecrawl" : "tavily", calls: r.queries, note: `${r.pages.length} pages, ${credits}` };
 }
 
+async function compareStage(ctx: StageContext): Promise<StageOutcome> {
+  const r = await runCompare(ctx.client, ctx);
+  return { calls: 0, note: r.length ? `${r.length} similar past deals` : "no fund memory yet" };
+}
+
 async function claimsStage(ctx: StageContext): Promise<StageOutcome> {
   const r = await runClaims(ctx.client, ctx);
   return { provider: r.provider, calls: r.calls };
@@ -74,6 +80,7 @@ export const STAGES: Array<{ name: string; label: string; run: Handler }> = [
   { name: "ingest", label: "Reading the deck", run: ingestStage },
   { name: "extract", label: "Extracting numbers and claims", run: extractStage },
   { name: "research", label: "Researching the web", run: researchStage },
+  { name: "compare", label: "Comparing with past deals", run: compareStage },
   { name: "claims", label: "Checking claims", run: claimsStage },
   { name: "memo", label: "Writing the memo", run: memoStage },
 ];

@@ -27,7 +27,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 | 1 | 1.5 Web research agents | ✅ | Buffer deck: 15 pages, 11 Tavily credits |
 | 1 | 1.6 Claim checker + memo v1 + live deploy | ✅ | phone upload → cited memo in ~5 min; contradictions flagged |
 | 2 | 2.1 Auth & teams | ✅ | new user → empty workspace; demo viewer 403 on upload (live + e2e) |
-| 2 | 2.2 Fund memory (thesis + past memos) | ⬜ | |
+| 2 | 2.2 Fund memory (thesis + past memos) | ✅ | Loadstar → Haulwise / Carbonsure; robots → Tarmac; drayage → Portside |
 | 2 | 2.3 Analysis agents + scoring (bias rules) | ⬜ | |
 | 2 | 2.4 Memo v2 + export | ⬜ | |
 | 2 | 2.5 Uploads, isolation, follow-up chat | ⬜ | |
@@ -39,7 +39,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 2.2
+**Next session:** 2.3
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -81,6 +81,15 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 - **Claim checker (1.6):** per claim, `hybrid_search` (no rerank, to save Groq tokens) for 3 web passages + 2 other slides (the claim's own slide excluded); batches of 6 on Groq `gpt-oss-120b` (~4k tokens, under its 8k tokens/min), Gemini lite if Groq fails (`chat()` now falls back groq → gemini lite; rerank opts out with `fallback: false`). Code enforces: supported needs a non-deck source; any verdict but unverifiable needs a cited source; otherwise downgraded. Model verdicts are matched by `claim_id`, or by order when counts match (gpt-oss echoed the claim text as the id). Cross-slide conflicts are claims with category `consistency`, verdict `contradicted` set at extraction (no model call); the checker skips them. Multi-row inserts must give every row the same keys (supabase-js fills missing keys with null).
 - **Memo v1 (1.6):** Flash (`tier: main`) writes only prose fields (`MemoDraftSchema`); the snapshot table, claims table and sources are built in code from extraction/claims, so numbers never come from free text. `SourceRegistry` numbers slides first, then web passages (4 hybrid searches by topic), then claim evidence; prose citations to unknown ids are removed and reported; `validateCitations` flags uncited sentences with numbers (warnings shown above the memo). memos.sources = `{items, warnings, model}`. Team section always ends with the PLAN §8 disclaimer. Recommendation varies run to run (dig deeper vs pass on the demo; temperature 0.2).
 - **Uploads:** `/deals/new` → `POST /api/deals` (signed-in owner/member of the active workspace; was code-gated before 2.1) creates deal + document → the browser PUTs the file in 3 MB pieces to `/api/deals/[id]/upload?part=n` (same origin; under Vercel's 4.5 MB body limit) → `POST /api/deals/[id]/start` joins the pieces in storage (`lib/upload.ts`) and starts the run. **The browser never calls supabase.co**: a direct signed-URL upload from a phone in India never arrived (supabase.co has been blocked by some Indian ISPs). Deals stuck in `uploading` > 15 min show "upload failed". Uploads go to the user's active workspace. The Northstar deal uploaded before 2.1 stays in the demo team.
+- **Fund memory (2.2):**
+  - **Thesis:** `theses.json` follows `ThesisSchema` (`lib/schemas/thesis.ts`): focus, stages, sectors, geographies, cheque, must-haves, nice-to-haves, red flags and 5 weights, saved scaled to 1. `/fund` has a form plus "fill from pasted text" (one Flash-Lite call, reviewed before saving).
+  - **Memos and IC notes:** `documents` rows with `deal_id = null`; chunk metadata is `{title, company, date, decision}`.
+  - **Similar past deals** (`lib/fund.ts`):
+    - hybrid search over `past_memo` + `ic_note`, then group by company, rank = sum of the best 3 passage scores; only companies with a decision memo count.
+    - Then one Groq rerank of the top 6 for business similarity, with a one-line reason (falls back to hybrid order).
+    - Hybrid alone ranked ColdChainIQ above Carbonsure for Loadstar.
+  - **New stage `compare`** ("Comparing with past deals", after research): stores `analyses(dimension='past_deals', sources=SimilarDeal[])`, shown at the top of the Evidence tab.
+  - **Seed:** `pnpm demo:seed` loads the thesis from `_facts.yaml` and `data/demo/thesis.md` + `memos/*.md` (front matter) into the demo team, and now adds only newly added stages to the demo deal.
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -109,6 +118,11 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 2.2 — Fund memory — 2026-12-06, ~1 h
+- Built the thesis schema, thesis form and paste-to-form (`/fund`), fund memo/IC-note upload and delete, the past-deal search with Groq rerank, the `compare` stage and the Evidence panel. Seeded the demo fund: thesis + 13 docs, 103 chunks.
+- Tests: `pnpm test` 118 passed (new `tests/fund.test.ts`: front matter, grouping/ranking, query, weights, thesis parse as untrusted data, rerank + fallback). Live `tests/live/fund.test.ts` 2/2: Loadstar → Haulwise + Carbonsure in the top 2; robots → Tarmac; drayage → Portside; vaccine sensors → ColdChainIQ. A non-member gets nothing (RLS); a team finds its own memo.
+- E2E: the demo viewer sees the fund page read-only, the deal page shows 3 similar deals with reasons, `PUT /api/fund/thesis` → 403, and signed-out `/fund` → `/login`.
 
 ### Session 2.1b — deck reading timed out on Vercel — 2026-12-06
 - 👤's 21-page upload stuck in "Reading the deck": two sequential Flash calls (pages 1–20, then 21) at ~130 s each went past Vercel's 300 s limit. Fix: even batches of ≤12 pages read in parallel, `thinkingLevel: "low"` (20 pages: 129 s → 82 s; whole stage now 42 s), and a 40-page cap with a warning. The deal re-ran locally: all 5 stages in ~100 s. Flash daily quota was used up by then (429 on 3.5 and 3.6), so that run used Flash-Lite.

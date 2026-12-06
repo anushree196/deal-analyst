@@ -1,7 +1,7 @@
 // Seeds the demo fund team and the Loadstar Carbon deal, uploads the synthetic deck and runs
 // the pipeline stages that exist so far. Idempotent; --force re-runs the analysis.
 // Run: pnpm demo:seed [--force | --from <stage>]
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { parse } from "yaml";
@@ -19,7 +19,17 @@ async function main() {
     auth: { persistSession: false },
   });
   const facts = parse(readFileSync(path.join(ROOT, "data/demo/_facts.yaml"), "utf8")) as {
-    fund: { name: string };
+    fund: {
+      name: string;
+      focus: string;
+      geographies: string[];
+      stages: string[];
+      cheque: { min_usd: number; max_usd: number };
+      must_haves: string[];
+      nice_to_haves: string[];
+      red_flags: string[];
+      weights: { team: number; market: number; product: number; traction: number; thesis_fit: number };
+    };
     deck: { company: string; website: string; sector: string; geography: string; stage: string };
   };
 
@@ -30,6 +40,39 @@ async function main() {
     console.log("created demo team");
   }
   const teamId = team!.id as string;
+
+  // Fund memory: thesis (structured, straight from the facts file) + thesis text + past memos / IC notes.
+  const { addFundDocument, frontMatter, getThesis, saveThesis } = await import("../lib/fund");
+  if (!(await getThesis(db, teamId)) || force) {
+    const f = facts.fund;
+    await saveThesis(db, teamId, {
+      fund_name: f.name,
+      focus: f.focus,
+      stages: f.stages,
+      sectors: ["Climate software", "Supply chain software"],
+      geographies: f.geographies,
+      cheque_min_usd: f.cheque.min_usd,
+      cheque_max_usd: f.cheque.max_usd,
+      must_haves: f.must_haves,
+      nice_to_haves: f.nice_to_haves,
+      red_flags: f.red_flags,
+      weights: f.weights,
+    });
+    console.log("saved thesis");
+  }
+  const { data: have } = await db.from("documents").select("title").eq("team_id", teamId).is("deal_id", null);
+  const titles = new Set((have ?? []).map((d) => d.title));
+  const fundFiles = ["thesis.md", ...readdirSync(path.join(ROOT, "data/demo/memos")).map((f) => `memos/${f}`)];
+  for (const file of fundFiles) {
+    const { meta, body } = frontMatter(readFileSync(path.join(ROOT, "data/demo", file), "utf8"));
+    const title = meta.title ?? file;
+    if (titles.has(title)) continue;
+    const kind = (meta.kind ?? "past_memo") as "past_memo" | "ic_note" | "thesis";
+    const decision = meta.decision === "invested" || meta.decision === "passed" ? meta.decision : null;
+    const company = meta.company ?? (/IC discussion — (.+?)( seed)?$/.exec(title)?.[1] ?? null);
+    const r = await addFundDocument(db, { teamId, kind, title, company, date: meta.date ?? null, decision, text: body });
+    console.log(`fund memory: ${title} (${r.chunks} chunks)`);
+  }
 
   // Deal
   let { data: deal } = await db.from("deals").select("id").eq("team_id", teamId).eq("company_name", facts.deck.company).maybeSingle();
@@ -70,7 +113,10 @@ async function main() {
       await db.from("documents").update({ status: "pending" }).eq("id", doc!.id);
       await startRun(db, { teamId, dealId });
     } else if (!runs.some((r) => r.status === "pending")) {
-      await startRun(db, { teamId, dealId, fromStage: firstMissing });
+      // Only the stages added since the last seed; finished later stages are kept.
+      const missing = STAGES.filter((s) => !runs.some((r) => r.stage === s.name)).map((s) => s.name);
+      if (missing.length && runs.length) await db.from("analysis_runs").insert(missing.map((stage) => ({ deal_id: dealId, team_id: teamId, stage, status: "pending" })));
+      else await startRun(db, { teamId, dealId, fromStage: firstMissing });
     }
     for (;;) {
       const r = await advance(db, dealId);
