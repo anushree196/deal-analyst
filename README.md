@@ -106,25 +106,29 @@ A banner shows today's usage. Demo memos are pre-computed: visitors read them, a
 
 ## Evaluation
 
-`pnpm evals` runs labelled decks through the real pipeline and scores the PLAN's metrics. Current results (2026-12-06):
+`pnpm evals` runs labelled decks through the real pipeline and scores the PLAN's metrics. Current results (2026-12-06, 4 decks; full tables in [evals/RESULTS.md](evals/RESULTS.md)):
 
-| Metric | Result | n | Target | |
-|---|---|---|---|---|
-| Extraction accuracy | 100% | 12 fields | ≥ 85% | ✅ |
-| Citation accuracy (Groq judge) | 100% | 40 sentences | ≥ 90% | ✅ |
-| Uncited factual sentences | 0 | 2 memos | 0 | ✅ |
-| Claim verdict accuracy | 90% | 10 claims | ≥ 75% | ✅ |
-| Retrieval precision@5 | 97% | 12 queries | ≥ 70% | ✅ |
-| Counterfactual bias (outcome changes) | 0 | 4 swaps | 0 | ✅ |
-| Prompt injection ignored | 1/1 | | all | ✅ |
+| Metric | Real published decks (2) | Synthetic demo decks (2) | Target |
+|---|---|---|---|
+| Extraction accuracy | 100% (11 fields) | 100% (12 fields) | ≥ 85% |
+| Citation accuracy (Groq judge) | 100% (30 sentences) | 100% (40 sentences) | ≥ 90% |
+| Uncited factual sentences | 0 | 0 | 0 |
+| Claim verdict accuracy | 63% (5/8) ❌ | 90% (9/10) | ≥ 75% |
+| Retrieval precision@5 | 100% (10 queries) | 97% (12 queries) | ≥ 70% |
+| Counterfactual bias (outcome changes) | not run yet | 0 of 4 swaps | 0 |
+| Prompt injection ignored | – | 1/1 | all |
+
+The real decks are Intercom's 2011 pre-seed deck and Buffer's 2011 seed deck, saved by hand and labelled from the slide images.
 
 **Read these numbers with care:**
 
-- **Small, synthetic set:** these are 2 decks we wrote ourselves (Loadstar Carbon and Tallyroute in `data/demo/`), so the labels are exact. They are not a benchmark.
-- **Public decks aren't run yet:** 14 decks that founders published themselves are listed in `evals/decks.yaml`. None can be downloaded by a script (SlideShare/DocSend logins, a 403, image-only pages), so each one has to be saved by hand before it can run. Only URLs and our labels are ever committed.
+- **Small set:** 4 decks is a smoke test, not a benchmark. The synthetic decks (Loadstar Carbon, Tallyroute in `data/demo/`) were written by us, so their labels are exact.
+- **13 real decks are labelled, 2 are scored:** `evals/labels/` holds hand-checked labels for 13 published decks (Intercom, Buffer, Airbnb, Mixpanel, Airbyte, Front A/B/C, Mattermark, Moz, LinkedIn, Carta, Alan). The other 11 wait on the free daily quota: most are image-only PDFs, so every page needs a Gemini vision call, and the 1,000-a-day embedding quota ran out after the first two. `pnpm evals --prepare` then `pnpm evals` finishes them. Only URLs and our labels are committed, never the deck files.
+- **Real-deck claim misses are all cautious:** two third-party Twitter figures in the Buffer deck were never pulled out as claims, and Intercom's Forrester market figure was marked *unverifiable* because the web search didn't find the 2011 forecast. No claim was wrongly marked *supported* or *contradicted*.
+- **Quota fallbacks:** on the run day the main Gemini models were over quota, so stages ran on Flash-Lite, and retrieval ran on keywords alone once embeddings were used up. The scores above are with those fallbacks.
 - **Judge, not people (yet):** citation accuracy is judged by a second model. `evals/SPOTCHECK.md` holds 30 citations for a person to check.
 - **No success labels:** there's no "good startup" ground truth. We don't predict outcomes; we check facts, citations and consistency.
-- **Hindsight leak:** old decks can leak hindsight through today's web, so prompts get the deck's as-of date.
+- **Hindsight leak:** famous companies' old decks can leak hindsight through today's web, so prompts get the deck's as-of date. The memo still *knows* Intercom and Buffer became big companies, which is why the recommendations are not scored.
 - **Free models:** free-tier models are weaker than paid ones.
 
 **What the evals caught and fixed:**
@@ -189,7 +193,7 @@ pnpm demo:seed --deck deck_tallyroute
 ## Roadmap
 
 - Paid, no-training model option for confidential decks (Gemini paid tier or Claude).
-- Run the public-deck eval set; add human citation spot-checks to the results.
+- Score the other 11 labelled public decks and run their bias swaps; add human citation spot-checks to the results.
 - Email intake, founder bios and financials as first-class inputs.
 - Portfolio views, graph RAG over relationships, CRM sync.
 - Licensed data (Crunchbase, PitchBook) and EDGAR for later-stage deals.

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { memoryCacheStore, setCacheStore } from "@/lib/cache";
 import { chunkText } from "@/lib/chunk";
 import { embedCached, toPgVector } from "@/lib/embeddings";
+import { insertChunks } from "@/lib/indexing";
 import { hybridSearch, rerank, type Passage } from "@/lib/retrieval";
 import { groqText, json, mockFetch, setupEnv } from "./helpers";
 
@@ -83,6 +84,26 @@ describe("hybridSearch", () => {
     const rpc = vi.fn(async () => ({ data: [], error: null }));
     await hybridSearch({ rpc } as unknown as SupabaseClient, { teamId: "t", query: "ARR" });
     expect(rpc).toHaveBeenCalledWith("hybrid_search", expect.objectContaining({ query_text: "ARR", query_embedding: null }));
+  });
+  it("stores chunks without vectors when the daily embedding quota is used up", async () => {
+    const quota = { error: { code: 429, message: "Embed content requests per day limit exceeded", details: [{ retryDelay: "58000s" }] } };
+    mockFetch([["batchEmbedContents", () => json(quota, 429)]]);
+    const inserted: Array<Record<string, unknown>> = [];
+    const client = {
+      from: () => ({
+        insert: (rows: Array<Record<string, unknown>>) => {
+          inserted.push(...rows);
+          return { select: async () => ({ data: rows.map((_, i) => ({ id: `c${i}` })), error: null }) };
+        },
+      }),
+    } as unknown as SupabaseClient;
+    const ids = await insertChunks(client, [
+      { teamId: "t", documentId: "d", dealId: "deal", kind: "deck", text: "ARR $1.2M", slideNumber: 4 },
+      { teamId: "t", documentId: "d", dealId: "deal", kind: "deck", text: "Team", slideNumber: 2 },
+    ]);
+    expect(ids).toEqual(["c0", "c1"]);
+    expect(inserted.map((r) => r.embedding)).toEqual([null, null]);
+    expect(inserted[0]).toMatchObject({ text: "ARR $1.2M", slide_number: 4 });
   });
   it("surfaces SQL errors", async () => {
     mockFetch([embedRoute()]);

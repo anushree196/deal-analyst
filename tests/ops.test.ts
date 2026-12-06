@@ -15,7 +15,8 @@ afterEach(() => {
 describe("friendlyError", () => {
   it.each([
     ["Gemini 429: Resource has been exhausted (e.g. check quota).", /free AI quota/],
-    ["Every configured Gemini model is over its free daily quota; try again later", /free AI quota/],
+    ["Every configured Gemini model is rate-limited right now; try again later", /free AI quota/],
+    ["Every configured Groq model is rate-limited right now; try again later", /free AI quota/],
     ["Gemini 503: The model is overloaded", /busy/],
     ["The operation was aborted due to timeout", /took too long/],
     ["fetch failed", /network/],

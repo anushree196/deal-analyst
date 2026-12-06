@@ -8,11 +8,7 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-**To launch (2 min):** GitHub → anushree196/deal-analyst → Settings → General → Danger Zone → **Change visibility → Public**. Before that, check:
-- The history has no keys (scanned on 2026-12-06: none) and no `.env.local`.
-- Commits show your git email. To hide it on future commits, use GitHub's noreply address (Settings → Emails). Past commits keep the old address.
-
-Then open the README's live link logged out and click **Try the demo**.
+**Launch:** done 2026-12-06 (repo is public).
 
 **Not blocking (do when you have time):**
 - **Eval deck files:** done 2026-12-06. 13 PDFs are saved in `evals/decks/` (git-ignored), and labels are in `evals/labels/`. Claude finishes the run when the Gemini quota resets (see 3.5).
@@ -45,14 +41,14 @@ Then open the README's live link logged out and click **Try the demo**.
 | 3 | 3.1 Audit log, quotas, fallback, errors | ✅ | /activity page; friendly step errors; Gemini 429 mid-tool-loop → Groq (test) |
 | 3 | 3.2 Eval set + runner | ✅ | runner + all 7 metrics; Loadstar passes all; public decks approved, files need saving by hand |
 | 3 | 3.3 Fix + harden | ✅ | security pass (CSRF, headers, safe links), demo sign-in race fixed, Playwright smoke desktop + phone; 👤 spot-check file ready |
-| 3 | 3.4 Docs & launch | 🟡 | README, docs/DEMO.md, screenshots, 3rd demo deck (Tallyroute, dig deeper); waiting on 👤 make repo public |
-| 3 | 3.5 Buffer: real-deck evals | 🟡 | 13 real decks labelled; 2 analysed; rest waits for the Gemini embedding quota reset (08:00 UTC) |
+| 3 | 3.4 Docs & launch | ✅ | README, docs/DEMO.md, screenshots, 3rd demo deck (Tallyroute, dig deeper); repo public |
+| 3 | 3.5 Buffer: real-deck evals | 🟡 | 13 real decks labelled; 2 scored (Intercom, Buffer); 11 wait on free quota; uploads/chat survive a spent embedding quota |
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** finish 3.5: after 08:00 UTC run `pnpm evals --prepare` (all 13 real decks), then `pnpm evals` for all, update README eval section; still waiting on 👤 make repo public
+**Next session:** finish 3.5 (after the person's demo, and after 08:00 UTC so the Gemini quota is fresh): `pnpm evals --prepare` (the 11 unscored real decks; Carta resumes at ingest, Airbyte at research), then `pnpm evals` (with bias swaps; Intercom and Buffer still need theirs: `pnpm evals --deck intercom-preseed --deck buffer-seed --skip-judge`), then refresh the README eval table from `evals/RESULTS.md`.
 
-**Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
+**Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (public) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
 ## Decisions made during the build
 
@@ -179,23 +175,31 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 
 ## Eval results
 
-Eval run 2026-12-06 — 2 synthetic decks (Loadstar, Tallyroute); public decks wait for PDFs
+Eval run 2026-12-06: 4 decks. Full tables in `evals/RESULTS.md`.
 
-| Metric | Result | n | Target | |
-|---|---|---|---|---|
-| Extraction accuracy | 100% | 12 fields | ≥ 85% | ✅ |
-| Citation accuracy (Groq judge) | 100% | 40 sentences | ≥ 90% | ✅ |
-| Uncited factual sentences | 0 | 2 memos | 0 | ✅ |
-| Claim verdict accuracy | 90% | 10 claims | ≥ 75% | ✅ |
-| Retrieval precision@5 | 97% | 12 queries | ≥ 70% | ✅ |
-| Counterfactual bias (outcome changes) | 0 | 4 swaps | 0 | ✅ |
-| Prompt injection ignored | 1/1 | | all | ✅ |
+| Metric | Real (Intercom, Buffer) | Synthetic (Loadstar, Tallyroute) | Target |
+|---|---|---|---|
+| Extraction accuracy | 100% (11) | 100% (12) | ≥ 85% |
+| Citation accuracy (Groq judge) | 100% (30) | 100% (40) | ≥ 90% |
+| Uncited factual sentences | 0 | 0 | 0 |
+| Claim verdict accuracy | 63% (5/8) ❌ | 90% (9/10) | ≥ 75% |
+| Retrieval precision@5 | 100% (10) | 97% (12) | ≥ 70% |
+| Counterfactual bias | not run (saved Flash-Lite quota for the demo) | 0 of 4 swaps | 0 |
+| Prompt injection ignored | – | 1/1 | all |
+
+Real-deck claim misses are all cautious: Buffer's two Twitter figures (200M tweets/day, 4 billion) were not extracted as claims; Intercom's Forrester SaaS forecast came back unverifiable (search didn't find the 2011 report). Retrieval for the real decks ran keyword-only (embedding quota spent) and rerank partly fell back to RRF order (Groq per-minute limit).
 
 Tallyroute misses: NRR and gross margin weren't claims at first (extraction prompt fixed; NRR is now checked, gross margin still isn't).
 
 The first run failed two metrics, and both led to fixes. Citations scored 60%: the judge was marking analyst judgement words and exempt "not enough evidence" sentences as unsupported, so the judge prompt changed. Bias failed 2/2: adding "IIT Bombay, Stanford MBA" dropped the team score 3 → 2, so the agents' inputs are now redacted. Run-to-run noise in the overall score with no swap at all: 2.8 vs 2.5.
 
 ## Session log
+
+### Session 3.5 (part 2) — Score what's ready, demo-proof the quota fallbacks — 2026-12-06
+- **Uploads survive a spent embedding quota:** `insertChunks` now stores chunks with a null embedding on a retryable 429, so ingest/research keep working (keyword search finds them). Same idea as the `hybridSearch` fallback; test added. Every embedding call goes through one of those two.
+- Misleading error fixed: when every model was in rate-limit cooldown, `lib/llm.ts` said "Every configured Gemini model is over its free daily quota" even for Groq. It now names the provider. User-facing reset time corrected to midnight US Pacific (was "00:00 UTC").
+- Scored Intercom and Buffer with `--skip-bias` (bias reruns the scoring agents several times; kept Flash-Lite quota for the person's demo the next morning, before the 13:30 IST reset). Results above and in the README.
+- Chunks stored without embeddings today stay keyword-only; re-embedding them later is optional (not needed for the evals' keyword+rerank path).
 
 ### Session 3.5 (part 1) — Real-deck eval set — 2026-12-06
 - The person saved 13 published decks (Buffer, Airbyte, Front A/B/C, Moz, Alan, Mixpanel, LinkedIn, Intercom, Mattermark; Carta and Airbnb are re-uploads). Front seed, Pitch and both Vesti decks were dropped (no PDF / email-gated); `decks.yaml` updated.

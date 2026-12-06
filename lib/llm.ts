@@ -94,7 +94,7 @@ async function chat(
     console.warn("[llm] falling back to gemini lite");
     return chat(base, { tier: "lite", provider: "gemini", fallback: false });
   }
-  throw lastErr ?? new LLMError("Every configured Gemini model is over its free daily quota; try again later", primary.name, 429);
+  throw lastErr ?? new LLMError(`Every configured ${primary.name === "gemini" ? "Gemini" : "Groq"} model is rate-limited right now; try again later`, primary.name, 429);
 }
 
 export async function generate(opts: CallOptions): Promise<{ text: string } & CallMeta> {

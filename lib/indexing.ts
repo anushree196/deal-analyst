@@ -1,6 +1,7 @@
 // Embed and store chunks. Used by ingest (slides), research (web pages) and fund memory.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedCached, toPgVector } from "./embeddings";
+import { LLMError } from "./limiter";
 import type { DocKind } from "./retrieval";
 
 export interface NewChunk {
@@ -19,11 +20,19 @@ export interface NewChunk {
 /** Embeds (cached) and inserts; returns the new chunk ids in input order. */
 export async function insertChunks(client: SupabaseClient, chunks: NewChunk[]): Promise<string[]> {
   if (!chunks.length) return [];
-  // Embed section + text, matching what the full-text column indexes.
-  const vectors = await embedCached(
-    chunks.map((c) => (c.section ? `${c.section}\n${c.text}` : c.text)),
-    "document",
-  );
+  // Embed section + text, matching what the full-text column indexes. If the free embedding
+  // quota is used up, store the chunks without vectors: keyword search still finds them
+  // (hybrid_search skips the semantic half), so uploads keep working for the day.
+  let vectors: number[][] | null = null;
+  try {
+    vectors = await embedCached(
+      chunks.map((c) => (c.section ? `${c.section}\n${c.text}` : c.text)),
+      "document",
+    );
+  } catch (err) {
+    if (!(err instanceof LLMError) || !err.isRetryable) throw err;
+    console.warn(`[indexing] embeddings unavailable (${err.status}); ${chunks.length} chunks stored for keyword search only`);
+  }
   const rows = chunks.map((c, i) => ({
     team_id: c.teamId,
     document_id: c.documentId,
@@ -33,7 +42,7 @@ export async function insertChunks(client: SupabaseClient, chunks: NewChunk[]): 
     section: c.section ?? null,
     text: c.text,
     metadata: c.metadata ?? {},
-    embedding: toPgVector(vectors[i]),
+    embedding: vectors ? toPgVector(vectors[i]) : null,
     char_start: c.charStart ?? null,
     char_end: c.charEnd ?? null,
   }));

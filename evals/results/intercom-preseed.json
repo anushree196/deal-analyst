@@ -1,0 +1,147 @@
+{
+  "id": "intercom-preseed",
+  "company": "Intercom",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "Intercom"
+      },
+      "correct": true,
+      "actual": "Intercom"
+    },
+    {
+      "field": "stage",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "round_size",
+      "expected": {
+        "number": 600000
+      },
+      "correct": true,
+      "actual": "$600k"
+    },
+    {
+      "field": "arr",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "customers",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "tam",
+      "expected": {
+        "number": 21000000000,
+        "alt": [
+          93000000000
+        ]
+      },
+      "correct": true,
+      "actual": "$21 billion"
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "beta"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "The product has been in development and testing since January and is ready for public beta.",
+      "correct": true
+    },
+    {
+      "match": [
+        "forrester"
+      ],
+      "expected": "supported",
+      "actual": "unverifiable",
+      "claim": "The market for SaaS providers is $21 billion now and $93 billion in 2016 according to Forrester.",
+      "correct": false
+    },
+    {
+      "match": [
+        "600k",
+        "runway"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "The company is seeking a $600k convertible note to provide 18 months of runway.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "How much are they raising and on what terms?",
+      "slides": [
+        8,
+        5,
+        2,
+        1,
+        4
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Who are the founders and what have they done before?",
+      "slides": [
+        2,
+        7,
+        3,
+        8,
+        6
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Market size TAM SAM SOM",
+      "slides": [
+        5,
+        8,
+        6,
+        3,
+        4
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Traction and progress so far",
+      "slides": [
+        7,
+        8,
+        2,
+        1,
+        5
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Competitors and alternatives",
+      "slides": [
+        6,
+        5,
+        7,
+        3,
+        4
+      ],
+      "precision": 1
+    }
+  ],
+  "citations": {
+    "judged": 16,
+    "supported": 16,
+    "failures": []
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

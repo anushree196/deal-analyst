@@ -3,7 +3,7 @@
 
 // "{it}" is replaced by what to retry ("this step", "your question").
 const RULES: Array<[RegExp, string]> = [
-  [/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED|over its free daily/i, "The free AI quota is used up for now. Retry {it} later (daily limits reset at 00:00 UTC)."],
+  [/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED|over its free daily/i, "The free AI quota is used up for now. Retry {it} later (daily limits reset at midnight US Pacific time)."],
   [/\b50[234]\b|overloaded|high demand|UNAVAILABLE/i, "The AI model is busy right now. Retry {it} in a minute."],
   [/timed? ?out|timeout|ETIMEDOUT|aborted/i, "That took too long. Retry {it}; it usually works the second time."],
   [/fetch failed|ECONNRESET|ENOTFOUND|network/i, "A network call failed. Retry {it}."],

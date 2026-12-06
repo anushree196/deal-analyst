@@ -1,0 +1,157 @@
+{
+  "id": "buffer-seed",
+  "company": "Buffer",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "Buffer"
+      },
+      "correct": true,
+      "actual": "buffer"
+    },
+    {
+      "field": "stage",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": {
+        "number": 150000
+      },
+      "correct": true,
+      "actual": "$150,000"
+    },
+    {
+      "field": "customers",
+      "expected": {
+        "number": 800
+      },
+      "correct": true,
+      "actual": "800"
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "97%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Buffer operates at 97% margins.",
+      "correct": true
+    },
+    {
+      "match": [
+        "40%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Buffer has 55,000 users growing at 40% per month.",
+      "correct": true
+    },
+    {
+      "match": [
+        "2%",
+        "conversion"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Buffer maintains a consistent 2% conversion rate from Free to Paid plans.",
+      "correct": true
+    },
+    {
+      "match": [
+        "200m",
+        "tweets"
+      ],
+      "expected": "supported",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    },
+    {
+      "match": [
+        "4 billion"
+      ],
+      "expected": "supported",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Revenue and customer traction",
+      "slides": [
+        5,
+        6,
+        7,
+        12,
+        3
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Who are the founders and what have they done before?",
+      "slides": [
+        12,
+        13,
+        6,
+        5,
+        7
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Business model, conversion, churn and LTV",
+      "slides": [
+        7,
+        5,
+        6,
+        10,
+        3
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Competitors and alternatives",
+      "slides": [
+        11,
+        10,
+        5,
+        6,
+        7
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Market trends and size",
+      "slides": [
+        8,
+        2,
+        11,
+        5,
+        9
+      ],
+      "precision": 1
+    }
+  ],
+  "citations": {
+    "judged": 14,
+    "supported": 14,
+    "failures": []
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}
