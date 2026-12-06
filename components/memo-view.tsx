@@ -13,7 +13,7 @@ export function CitationChip({ id, source, prefix = "src" }: { id: string; sourc
     <a
       href={`#${prefix}-${id}`}
       title={source ? `${source.title}${source.url ? ` — ${source.url}` : ""}` : "Unknown source"}
-      className="mx-0.5 inline-flex items-center rounded border bg-muted px-1 align-baseline font-mono text-[0.7rem] leading-4 text-foreground no-underline hover:bg-accent"
+      className="mx-0.5 inline-flex items-center rounded border border-primary/15 bg-ink-soft px-1 align-baseline font-sans font-mono text-[0.68rem] leading-4 text-primary no-underline transition-colors hover:border-primary/40 hover:bg-primary hover:text-primary-foreground"
     >
       {id}
     </a>
@@ -24,9 +24,9 @@ export function SourceList({ sources, prefix = "src" }: { sources: Source[]; pre
   return (
     <ol className="flex flex-col gap-2">
       {sources.map((s) => (
-        <li key={s.id} id={`${prefix}-${s.id}`} className="scroll-mt-20 rounded-lg border p-3 text-sm target:border-primary target:ring-2 target:ring-primary/30">
+        <li key={s.id} id={`${prefix}-${s.id}`} className="scroll-mt-32 rounded-lg border bg-background/60 p-3 font-sans text-sm transition-shadow target:border-primary target:bg-ink-soft target:ring-2 target:ring-primary/25">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="font-mono text-xs">{s.id}</span>
+            <span className="rounded bg-ink-soft px-1 font-mono text-xs text-primary">{s.id}</span>
             {s.url ? (
               <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-words hover:underline">
                 {s.title}
@@ -46,22 +46,25 @@ export function SourceList({ sources, prefix = "src" }: { sources: Source[]; pre
 export function MemoView({ body, sources }: { body: string; sources: Source[] }) {
   const byId = new Map(sources.map((s) => [s.id, s]));
   return (
-    <article className="flex min-w-0 flex-col gap-3 text-sm leading-6 sm:text-base">
+    <article className="flex min-w-0 flex-col gap-3.5 font-serif text-[0.98rem] leading-7 text-foreground/90 sm:text-[1.05rem] sm:leading-8">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
           // Demoted one level: the page already has its own h1.
-          h1: ({ children }) => <h2 className="text-2xl font-semibold tracking-tight">{children}</h2>,
-          h2: ({ children }) => <h3 className="mt-4 text-lg font-semibold">{children}</h3>,
-          blockquote: ({ children }) => <blockquote className="rounded-lg border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-amber-950 dark:bg-amber-950 dark:text-amber-50">{children}</blockquote>,
-          ul: ({ children }) => <ul className="list-disc space-y-1 pl-6">{children}</ul>,
+          h1: ({ children }) => <h2 className="font-sans text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{children}</h2>,
+          h2: ({ children }) => <h3 className="mt-6 border-t pt-6 font-sans text-lg font-semibold tracking-tight text-foreground">{children}</h3>,
+          h3: ({ children }) => <h4 className="mt-3 font-sans font-semibold text-foreground">{children}</h4>,
+          blockquote: ({ children }) => <blockquote className="rounded-lg border-l-4 border-primary/50 bg-ink-soft/60 px-4 py-2 font-sans text-sm leading-6 text-foreground/85">{children}</blockquote>,
+          ul: ({ children }) => <ul className="list-disc space-y-1.5 pl-6 marker:text-primary/50">{children}</ul>,
+          ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-6 marker:text-primary/60">{children}</ol>,
+          strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
           table: ({ children }) => (
-            <div className="max-w-full overflow-x-auto rounded-lg border">
-              <table className="w-full min-w-[36rem] border-collapse text-sm">{children}</table>
+            <div className="max-w-full overflow-x-auto rounded-lg border font-sans">
+              <table className="w-full min-w-[36rem] border-collapse text-sm leading-6">{children}</table>
             </div>
           ),
-          th: ({ children }) => <th className="border-b bg-muted px-2 py-1.5 text-left font-medium">{children}</th>,
-          td: ({ children }) => <td className="border-b px-2 py-1.5 align-top">{children}</td>,
+          th: ({ children }) => <th className="border-b bg-muted/70 px-3 py-2 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">{children}</th>,
+          td: ({ children }) => <td className="border-b px-3 py-2 align-top">{children}</td>,
           a: ({ href, children }) => {
             const m = /^#src-(S\d+)$/.exec(href ?? "");
             if (m) return <CitationChip id={m[1]} source={byId.get(m[1])} />;
@@ -75,7 +78,7 @@ export function MemoView({ body, sources }: { body: string; sources: Source[] })
       >
         {linkCitations(body)}
       </ReactMarkdown>
-      <h2 className="mt-4 text-lg font-semibold">Sources</h2>
+      <h2 className="mt-6 border-t pt-6 font-sans text-lg font-semibold tracking-tight text-foreground">Sources</h2>
       <SourceList sources={sources} />
     </article>
   );

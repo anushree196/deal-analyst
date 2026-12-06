@@ -1,30 +1,20 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { LogoMark, NavLinks } from "@/components/nav-links";
 import { getUserContext } from "@/lib/access";
 
 /** Workspace switcher and account controls. Plain forms, so it works without client JS. */
 export async function SiteHeader() {
   const ctx = await getUserContext();
   return (
-    <header className="border-b print:hidden">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-sm">
-        <nav className="flex items-center gap-4">
-          <Link href={ctx ? "/deals" : "/"} className="font-semibold">
-            Deal Analyst
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 print:hidden">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm">
+        <nav className="flex items-center gap-1">
+          <Link href={ctx ? "/deals" : "/"} className="mr-3 flex items-center gap-2 font-semibold tracking-tight">
+            <LogoMark />
+            <span>Deal Analyst</span>
           </Link>
-          {ctx && (
-            <>
-              <Link href="/deals" className="text-muted-foreground hover:text-foreground">
-                Deals
-              </Link>
-              <Link href="/fund" className="text-muted-foreground hover:text-foreground">
-                Fund
-              </Link>
-              <Link href="/activity" className="text-muted-foreground hover:text-foreground">
-                Activity
-              </Link>
-            </>
-          )}
+          {ctx && <NavLinks />}
         </nav>
         {ctx ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -33,7 +23,7 @@ export async function SiteHeader() {
                 <label className="sr-only" htmlFor="team">
                   Workspace
                 </label>
-                <select id="team" name="team" defaultValue={ctx.team.id} className="h-8 max-w-48 truncate rounded-md border bg-background px-2">
+                <select id="team" name="team" defaultValue={ctx.team.id} className="h-8 max-w-48 truncate rounded-md border bg-card px-2">
                   {ctx.teams.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
@@ -46,7 +36,8 @@ export async function SiteHeader() {
                 </Button>
               </form>
             ) : (
-              <span className="truncate text-muted-foreground">
+              <span className="inline-flex items-center gap-2 truncate rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
+                <span className="size-1.5 rounded-full bg-supported" aria-hidden />
                 {ctx.team.name}
                 {ctx.team.role === "viewer" ? " (read-only)" : ""}
               </span>

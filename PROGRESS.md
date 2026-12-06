@@ -195,6 +195,15 @@ The first run failed two metrics, and both led to fixes. Citations scored 60%: t
 
 ## Session log
 
+### Redesign (visual only) — 2026-12-06, before the person's demo
+- No model calls, no API/data/auth/pipeline changes. Branch `redesign`, merged to main after checks.
+- Design tokens in `app/globals.css`: one ink-blue accent (`--primary`/`--ink`), cool neutral greys, verdict colours (`supported`/`contradicted`/`unverifiable`/`caution`). Geist for UI, Source Serif 4 (`font-serif`) for memo text.
+- Landing (`app/page.tsx`): hero, product preview built from the real Loadstar memo/claims/scores (static, shortened), 4-step pipeline, "Knows your fund", "Trust, measured" with the real eval numbers (4 decks, caveats stated).
+- Shared `components/verdict.tsx` (verdict + recommendation badges), `components/empty-state.tsx`, `components/motion.tsx` (Motion `whileInView` fades for sections below the fold; hero, deal header, lists and score bars use CSS `rise-in`/`bar-grow` so the first screen never waits for JS). `prefers-reduced-motion` is respected (Motion's `useReducedMotion` + a global CSS rule).
+- Deal page: header card (overall, contradicted count, recommendation), stepper with progress bar, sticky underline tabs with counts, memo on a paper card with an "At a glance" side panel, claim cards with verdict borders, score bars + thesis-weight bar, chat bubbles with suggestion chips and typing dots.
+- `e2e/tour.spec.ts`: `TOUR_DIR=<dir> pnpm e2e --project desktop -g tour` screenshots every demo page and prints console errors (only the expected 404). Before/after shots in `docs/screenshots/redesign/`.
+- The demo fund also lists a "Northstar" (Series B) deal from earlier testing; left as is (data untouched).
+
 ### Session 3.5 (part 2) — Score what's ready, demo-proof the quota fallbacks — 2026-12-06
 - **Uploads survive a spent embedding quota:** `insertChunks` now stores chunks with a null embedding on a retryable 429, so ingest/research keep working (keyword search finds them). Same idea as the `hybridSearch` fallback; test added. Every embedding call goes through one of those two.
 - Misleading error fixed: when every model was in rate-limit cooldown, `lib/llm.ts` said "Every configured Gemini model is over its free daily quota" even for Groq. It now names the provider. User-facing reset time corrected to midnight US Pacific (was "00:00 UTC").

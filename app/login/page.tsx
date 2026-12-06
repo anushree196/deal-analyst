@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LogoMark } from "@/components/nav-links";
 import { getUserContext } from "@/lib/access";
 import { safeNext } from "@/lib/teams";
 
@@ -13,18 +13,21 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (!q.error && (await getUserContext())) redirect(next);
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-12">
-      <Link href="/" className="text-sm text-muted-foreground hover:underline">
-        ← Deal Analyst
-      </Link>
-      <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
+    <main className="relative flex min-h-[calc(100dvh-53px)] items-start justify-center px-4 py-12 sm:items-center">
+      <div aria-hidden className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
+      <div className="animate-in fade-in slide-in-from-bottom-2 flex w-full max-w-md flex-col gap-6 rounded-2xl border bg-card p-6 shadow-[0_30px_80px_-30px_oklch(0.33_0.1_262/0.3)] duration-500 sm:p-8">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <LogoMark className="size-10 rounded-xl" />
+        <h1 className="text-2xl font-semibold tracking-tight">Sign in to Deal Analyst</h1>
+        <p className="text-sm text-muted-foreground">You get your own empty workspace. No password needed.</p>
+      </div>
       {q.sent ? (
-        <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+        <div role="status" className="rounded-lg border border-supported/30 bg-supported-soft p-3 text-sm text-supported">
           Check your email for a sign-in link. It works once and expires in an hour. Open it on this device if you can.
         </div>
       ) : null}
       {q.error ? (
-        <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-lg border border-contradicted/30 bg-contradicted-soft p-3 text-sm text-contradicted">
           {q.error.slice(0, 200)}
         </p>
       ) : null}
@@ -34,16 +37,16 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           Email
           <Input name="email" type="email" required autoComplete="email" inputMode="email" placeholder="you@fund.com" />
         </label>
-        <Button type="submit">Email me a sign-in link</Button>
+        <Button type="submit" className="h-10">Email me a sign-in link</Button>
       </form>
-      <p className="text-sm text-muted-foreground">You get your own empty workspace. No password needed.</p>
       <div className="flex flex-col gap-2 border-t pt-6">
-        <p className="text-sm text-muted-foreground">Just looking?</p>
+        <p className="text-center text-sm text-muted-foreground">Just looking? Open a fund with three analysed deals.</p>
         <form action="/auth/demo" method="post">
-          <Button type="submit" variant="outline" className="w-full">
+          <Button type="submit" variant="outline" className="h-10 w-full">
             Try the demo (read-only)
           </Button>
         </form>
+      </div>
       </div>
     </main>
   );

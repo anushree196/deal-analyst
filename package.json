@@ -26,6 +26,7 @@
     "clsx": "2.1.1",
     "jszip": "3.10.1",
     "lucide-react": "^1.87.0",
+    "motion": "12",
     "next": "15.5.29",
     "pdf-lib": "1.17.1",
     "radix-ui": "^1.8.1",

@@ -13,7 +13,7 @@ export async function QuotaBanner({ ctx }: { ctx: UserContext }) {
   return (
     <div
       role={warn ? "alert" : undefined}
-      className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-xs ${warn ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100" : "text-muted-foreground"}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-xs ${warn ? "border-caution/30 bg-caution-soft text-caution" : "bg-card text-muted-foreground"}`}
     >
       {warn && <AlertTriangle className="size-4" aria-hidden />}
       <span>Free daily limits:</span>

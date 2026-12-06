@@ -58,3 +58,14 @@ Ask: **"How does this compare with our past deals?"** or **"What should we ask t
 - **"Is the recommendation automatic?"** No. It's a first pass for human review. Every claim links to its source so a partner can check it in seconds.
 - **"Can it use our confidential decks?"** Not on the free build: Google's free tier may use prompts for training. All model calls go through one interface, so a paid, no-training model can be swapped in.
 - **"How accurate is it?"** See the README's evaluation section: extraction, citation, claim and retrieval metrics, plus the bias and injection tests and their caveats.
+
+## 2-minute click path
+
+1. **Home (15 s).** Read the headline. Scroll once: the preview is real Loadstar output with verdict badges and citation chips.
+2. **Try the demo → Deals (10 s).** Three deals in the Northbeam Seed fund: pass, pass, dig deeper.
+3. **Loadstar Carbon → Memo (30 s).** Header shows 2.5/5, 2 contradicted, *Pass · for human review*. Click a citation chip such as `S11`; it jumps to the source slide text. Point to the "At a glance" panel.
+4. **Claims (20 s).** Top two cards are red: ARR $480k vs $520k and 23 vs 31 customers, the deck contradicting itself. Everything else is "unverifiable": the tool won't call a claim supported without a source other than the deck.
+5. **Scores (20 s).** Score bars and the thesis-weight bar: the fund's own weights, and thesis fit with must-haves and red flags.
+6. **Evidence (10 s).** Similar past deals from the fund's memory: Haulwise (invested), ColdChainIQ (passed), with reasons.
+7. **Chat (15 s).** Show the suggested questions. Only ask one if the daily quota banner allows; otherwise say answers are cited the same way.
+8. **Back to Home → Trust section (10 s).** Real eval numbers, with the small-sample caveat said out loud.

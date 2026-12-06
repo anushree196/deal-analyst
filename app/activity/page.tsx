@@ -15,7 +15,7 @@ export default async function ActivityPage() {
   const { rows, deals } = await listAudit(ctx.client, ctx.team.id);
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
+    <main className="rise-in mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
       <div className="flex flex-col gap-1">
         <Link href="/deals" className="text-sm text-muted-foreground hover:underline">
           ← Deals
@@ -27,7 +27,7 @@ export default async function ActivityPage() {
       </div>
       <QuotaBanner ctx={ctx} />
       {rows.length ? (
-        <ol className="divide-y rounded-lg border">
+        <ol className="divide-y overflow-hidden rounded-xl border bg-card shadow-sm">
           {rows.map((r) => {
             const a = describeAudit(r, ctx.user.id, deals, ctx.demoViewer);
             return (
