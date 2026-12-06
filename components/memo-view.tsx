@@ -7,10 +7,10 @@ function linkCitations(md: string): string {
   return md.replace(/\[(S\d+)\]/g, "[$1](#src-$1)");
 }
 
-export function CitationChip({ id, source }: { id: string; source?: Source }) {
+export function CitationChip({ id, source, prefix = "src" }: { id: string; source?: Source; prefix?: string }) {
   return (
     <a
-      href={`#src-${id}`}
+      href={`#${prefix}-${id}`}
       title={source ? `${source.title}${source.url ? ` — ${source.url}` : ""}` : "Unknown source"}
       className="mx-0.5 inline-flex items-center rounded border bg-muted px-1 align-baseline font-mono text-[0.7rem] leading-4 text-foreground no-underline hover:bg-accent"
     >
@@ -19,11 +19,11 @@ export function CitationChip({ id, source }: { id: string; source?: Source }) {
   );
 }
 
-export function SourceList({ sources }: { sources: Source[] }) {
+export function SourceList({ sources, prefix = "src" }: { sources: Source[]; prefix?: string }) {
   return (
     <ol className="flex flex-col gap-2">
       {sources.map((s) => (
-        <li key={s.id} id={`src-${s.id}`} className="scroll-mt-20 rounded-lg border p-3 text-sm target:border-primary target:ring-2 target:ring-primary/30">
+        <li key={s.id} id={`${prefix}-${s.id}`} className="scroll-mt-20 rounded-lg border p-3 text-sm target:border-primary target:ring-2 target:ring-primary/30">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="font-mono text-xs">{s.id}</span>
             {s.url ? (
@@ -76,5 +76,18 @@ export function MemoView({ body, sources }: { body: string; sources: Source[] })
       <h2 className="mt-4 text-lg font-semibold">Sources</h2>
       <SourceList sources={sources} />
     </article>
+  );
+}
+
+/** Plain text with [S#] citations rendered as chips (anchors scoped by `prefix`). */
+export function CitedText({ text, sources, prefix }: { text: string; sources: Source[]; prefix: string }) {
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  return (
+    <>
+      {text.split(/(\[S\d+\])/g).map((part, i) => {
+        const m = /^\[(S\d+)\]$/.exec(part);
+        return m ? <CitationChip key={i} id={m[1]} source={byId.get(m[1])} prefix={prefix} /> : part;
+      })}
+    </>
   );
 }

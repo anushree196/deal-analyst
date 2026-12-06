@@ -28,7 +28,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 | 1 | 1.6 Claim checker + memo v1 + live deploy | ✅ | phone upload → cited memo in ~5 min; contradictions flagged |
 | 2 | 2.1 Auth & teams | ✅ | new user → empty workspace; demo viewer 403 on upload (live + e2e) |
 | 2 | 2.2 Fund memory (thesis + past memos) | ✅ | Loadstar → Haulwise / Carbonsure; robots → Tarmac; drayage → Portside |
-| 2 | 2.3 Analysis agents + scoring (bias rules) | ⬜ | |
+| 2 | 2.3 Analysis agents + scoring (bias rules) | ✅ | Loadstar: fit 5 (climate-India thesis) vs 1 (US fintech); overall 3.2 vs 2.1 |
 | 2 | 2.4 Memo v2 + export | ⬜ | |
 | 2 | 2.5 Uploads, isolation, follow-up chat | ⬜ | |
 | 3 | 3.1 Audit log, quotas, fallback, errors | ⬜ | |
@@ -39,7 +39,7 @@ Not blocking 2.2. "Try the demo" already works on the live site with no setup. E
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** 2.3
+**Next session:** 2.4
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (private) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -90,6 +90,14 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
     - Hybrid alone ranked ColdChainIQ above Carbonsure for Loadstar.
   - **New stage `compare`** ("Comparing with past deals", after research): stores `analyses(dimension='past_deals', sources=SimilarDeal[])`, shown at the top of the Evidence tab.
   - **Seed:** `pnpm demo:seed` loads the thesis from `_facts.yaml` and `data/demo/thesis.md` + `memos/*.md` (front matter) into the demo team, and now adds only newly added stages to the demo deal.
+- **Analysis agents (2.3):** new stage `analyse` ("Scoring against the thesis", after claims) in `lib/pipeline/analyse.ts`.
+  - **Agents:** five run in parallel on **Flash-Lite** (Flash's 20/day is kept for PDFs and the memo): team, market, product, traction, thesis fit.
+  - **Inputs per agent:** 2 dimension-specific hybrid searches (deck + web), the checked numbers as slide sources, claim verdicts with their evidence, and (fit only) the thesis + similar past deals.
+  - **Agentic step:** an agent may return ≤2 `follow_up_queries` for one more round. Not a function-calling loop: bounded, cheaper, same effect. Loadstar: 10 calls, ~18 s.
+  - **Code rules:** an uncited score becomes null; a thesis red flag present caps fit at 2; a must-have not met caps it at 3. Bias regex on the team text (schools, age, gender, pedigree…) → one retry, then the sentences are stripped. Unknown citations are dropped.
+  - **Overall** = thesis-weighted mean over the scored dimensions, null if fewer than 3 are scored.
+  - **Storage:** `analyses` rows per dimension (`sources` = `DimensionDetail`: cited sources with local S# ids, strengths, gaps, criteria, adjustments) plus `overall` (`OverallDetail`). Shown on the new **Scores** tab.
+  - `dropUnknownCitations` now also removes the space left before punctuation.
 - Audit log is insert-only via a trigger (also blocks service role); only a cascade from deleting the team/user may remove rows (`pg_trigger_depth() > 1`).
 - `GEMINI_FALLBACK_MODEL` (optional): second Gemini model tried on 429/5xx before Groq, so PDF steps survive an overloaded main model. Order: main → fallback Gemini → Groq (text only).
 - Gemini health check now does a real tiny generation on main + lite models (metadata lookup gave false OKs), cached 10 min per instance so public `/api/health` can't drain quota.
@@ -118,6 +126,10 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
 _(Paste the table from `pnpm evals` here in sessions 3.2 and 3.3.)_
 
 ## Session log
+
+### Session 2.3 — Analysis agents + thesis-weighted scoring — 2026-12-06, ~1 h
+- Built the 5 agents, bias rules + filter, score caps, weighted overall, the `analyse` stage and the Scores tab (criteria table for fit, chips per card). Demo deal re-scored with the Northbeam thesis: overall 2.7, fit capped at 2 (red flag: deck numbers don't reconcile).
+- Tests: `pnpm test` 124 passed (new `tests/analyse.test.ts`: bias flags/strip, uncited → null, caps, weighted overall, thesis text; agents with mocks: 5 lite calls + 1 bias retry, unknown ids dropped). Live `tests/live/analyse.test.ts` 2/2: same deck, climate-India thesis → fit 5, overall 3.2; US Series A fintech thesis → fit 1, overall 2.1 (traction weight 60%); the team text passes the bias check.
 
 ### Session 2.2 — Fund memory — 2026-12-06, ~1 h
 - Built the thesis schema, thesis form and paste-to-form (`/fund`), fund memo/IC-note upload and delete, the past-deal search with Groq rerank, the `compare` stage and the Evidence panel. Seeded the demo fund: thesis + 13 docs, 103 chunks.

@@ -85,5 +85,7 @@ export function validateCitations(md: string, known: Iterable<string>): Citation
 /** Removes citations to ids that don't exist (the model invented them), so no chip dangles. */
 export function dropUnknownCitations(text: string, known: Iterable<string>): string {
   const ids = new Set(known);
-  return splitCitations(text).replace(/\[(S\d+)\]/g, (m, id: string) => (ids.has(id) ? m : ""));
+  return splitCitations(text)
+    .replace(/[ \t]*\[(S\d+)\]/g, (m, id: string) => (ids.has(id) ? m : ""))
+    .replace(/[ \t]+([.,;:!?])/g, "$1");
 }

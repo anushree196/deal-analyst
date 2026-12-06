@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { NumbersTable, type NumberRow } from "@/components/numbers-table";
 import { MemoView } from "@/components/memo-view";
+import { ScoresView, type ScoreRow } from "@/components/scores-view";
 import { ProgressSteps, type StepRun } from "@/components/progress-steps";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,7 +40,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   const { client, deal, role } = access;
   const writable = canWrite(role);
 
-  const [runs, extraction, claims, pages, memoRow, pastRow] = await Promise.all([
+  const [runs, extraction, claims, pages, memoRow, pastRow, scoreRows] = await Promise.all([
     getRuns(client, id),
     client.from("extractions").select("json, edited_json, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     client.from("claims").select("id, text, category, slide, quote, verdict, rationale, evidence").eq("deal_id", id).order("slide"),
@@ -47,6 +48,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     client.from("chunks").select("document_id, metadata").eq("deal_id", id).eq("kind", "web_page").eq("char_start", 0),
     client.from("memos").select("body_md, sources, recommendation, created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     client.from("analyses").select("sources").eq("deal_id", id).eq("dimension", PAST_DEALS).maybeSingle(),
+    client.from("analyses").select("dimension, score, confidence, summary_md, sources").eq("deal_id", id).neq("dimension", PAST_DEALS),
   ]);
   const pastDeals = (pastRow.data?.sources ?? []) as SimilarDeal[];
   const memo = memoRow.data as { body_md: string; sources: MemoSources; recommendation: Recommendation | null; created_at: string } | null;
@@ -83,6 +85,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
       <Tabs defaultValue={memo ? "memo" : "numbers"}>
         <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="memo">Memo</TabsTrigger>
+          <TabsTrigger value="scores">Scores</TabsTrigger>
           <TabsTrigger value="claims">Claims</TabsTrigger>
           <TabsTrigger value="numbers">Numbers</TabsTrigger>
           <TabsTrigger value="evidence">Evidence</TabsTrigger>
@@ -107,6 +110,10 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
           ) : (
             <p className="text-muted-foreground">The memo appears here once the analysis is complete.</p>
           )}
+        </TabsContent>
+
+        <TabsContent value="scores" className="pt-4">
+          <ScoresView rows={(scoreRows.data ?? []) as ScoreRow[]} />
         </TabsContent>
 
         <TabsContent value="claims" className="pt-4">

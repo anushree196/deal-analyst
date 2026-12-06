@@ -2,6 +2,7 @@
 // Each `advance()` call runs exactly one stage, so every request stays well under Vercel's 300 s.
 // The deal page keeps calling advance until all stages are done.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { runAnalyse } from "./analyse";
 import { runClaims } from "./claims";
 import { runCompare } from "./compare";
 import { runExtract } from "./extract";
@@ -70,6 +71,11 @@ async function claimsStage(ctx: StageContext): Promise<StageOutcome> {
   return { provider: r.provider, calls: r.calls };
 }
 
+async function analyseStage(ctx: StageContext): Promise<StageOutcome> {
+  const r = await runAnalyse(ctx.client, ctx);
+  return { provider: r.provider, calls: r.calls, note: r.overall.overall !== null ? `overall ${r.overall.overall}/5` : "not enough evidence for an overall score" };
+}
+
 async function memoStage(ctx: StageContext): Promise<StageOutcome> {
   const r = await runMemo(ctx.client, ctx);
   return { provider: r.provider, calls: 1, note: r.sources.warnings.length ? `${r.sources.warnings.length} citation warnings` : undefined };
@@ -82,6 +88,7 @@ export const STAGES: Array<{ name: string; label: string; run: Handler }> = [
   { name: "research", label: "Researching the web", run: researchStage },
   { name: "compare", label: "Comparing with past deals", run: compareStage },
   { name: "claims", label: "Checking claims", run: claimsStage },
+  { name: "analyse", label: "Scoring against the thesis", run: analyseStage },
   { name: "memo", label: "Writing the memo", run: memoStage },
 ];
 
