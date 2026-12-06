@@ -5,37 +5,56 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+
+async function call(url: string, init: RequestInit): Promise<Record<string, unknown>> {
+  let res: Response | undefined;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      res = await fetch(url, init);
+      if (res.status < 500) break; // retry only network errors and server hiccups
+    } catch {
+      if (attempt === 2) throw new Error("Network error; check your connection and try again");
+    }
+  }
+  const body = await res!.json().catch(() => ({}));
+  if (!res!.ok) throw new Error((body.error as string) ?? `Request failed (${res!.status})`);
+  return body;
+}
 
 export function UploadForm({ needsCode }: { needsCode: boolean }) {
   const router = useRouter();
-  const [company, setCompany] = useState("");
-  const [code, setCode] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!file) return;
+    // Read the inputs at submit time: autofilled values don't always reach React state.
+    const form = new FormData(e.currentTarget);
+    const company = String(form.get("company") ?? "").trim();
+    const code = String(form.get("code") ?? "").trim() || undefined;
     setError(null);
     try {
       setStatus("Creating the deal…");
-      const res = await fetch("/api/deals", {
-        method: "POST",
-        body: JSON.stringify({ company, filename: file.name, size: file.size, code: code || undefined }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? "Could not create the deal");
+      const created = await call("/api/deals", { method: "POST", body: JSON.stringify({ company, filename: file.name, size: file.size, code }) });
+      const dealId = created.dealId as string;
+      const chunk = created.chunkBytes as number;
+      const parts = created.parts as number;
 
-      setStatus("Uploading the deck…");
-      const up = await supabaseBrowser().storage.from("uploads").uploadToSignedUrl(body.path, body.token, file, { contentType: file.type || undefined });
-      if (up.error) throw new Error(`Upload failed: ${up.error.message}`);
+      // Pieces go through this site (not straight to storage), each under Vercel's request limit.
+      for (let i = 0; i < parts; i++) {
+        setStatus(parts > 1 ? `Uploading the deck (${i + 1}/${parts})…` : "Uploading the deck…");
+        await call(`/api/deals/${dealId}/upload?part=${i}`, {
+          method: "PUT",
+          headers: { "content-type": "application/octet-stream", ...(code ? { "x-upload-code": code } : {}) },
+          body: file.slice(i * chunk, (i + 1) * chunk),
+        });
+      }
 
       setStatus("Starting the analysis…");
-      const start = await fetch(`/api/deals/${body.dealId}/start`, { method: "POST", body: JSON.stringify({ code: code || undefined }) });
-      if (!start.ok) throw new Error((await start.json()).error ?? "Could not start the analysis");
-      router.push(`/deals/${body.dealId}`);
+      await call(`/api/deals/${dealId}/start`, { method: "POST", body: JSON.stringify({ code, parts }) });
+      router.push(`/deals/${dealId}`);
     } catch (err) {
       setError((err as Error).message);
       setStatus(null);
@@ -43,10 +62,10 @@ export function UploadForm({ needsCode }: { needsCode: boolean }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Company name
-        <Input required maxLength={120} value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Robotics" />
+        <Input name="company" required maxLength={120} placeholder="Acme Robotics" />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Pitch deck (PDF or PPTX, up to 50 MB)
@@ -55,11 +74,12 @@ export function UploadForm({ needsCode }: { needsCode: boolean }) {
       {needsCode && (
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Access code
-          <Input required type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+          {/* new-password stops browsers filling in an old saved code */}
+          <Input name="code" required type="password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           <span className="text-xs font-normal text-muted-foreground">Uploads are limited while the free demo has no sign-in.</span>
         </label>
       )}
-      <Button type="submit" disabled={!!status || !file || !company.trim()}>
+      <Button type="submit" disabled={!!status || !file}>
         {status ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden /> {status}

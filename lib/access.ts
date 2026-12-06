@@ -10,7 +10,7 @@ import { supabaseAdmin } from "./supabase/admin";
 export class AccessError extends Error {
   constructor(
     message: string,
-    public status: 403 | 404 | 429,
+    public status: 400 | 403 | 404 | 429,
   ) {
     super(message);
   }
@@ -68,7 +68,9 @@ export function requireEdit() {
  */
 export function canUpload(code: string | null | undefined): boolean {
   if (canEdit()) return true;
-  const expected = process.env.UPLOAD_CODE;
+  // Trim both: a pasted env value or a phone keyboard easily adds a space or newline.
+  const expected = process.env.UPLOAD_CODE?.trim();
+  code = code?.trim();
   if (!expected || !code) return false;
   const h = (s: string) => createHash("sha256").update(s).digest();
   return timingSafeEqual(h(code), h(expected));
@@ -86,10 +88,22 @@ export async function uploadTeamId(client: SupabaseClient = supabaseAdmin()): Pr
   return data.id;
 }
 
+/** A deal still "uploading" after this long was abandoned (the browser never finished). */
+export const UPLOAD_STALE_MS = 15 * 60 * 1000;
+
+/** Bytes per upload request: under Vercel's 4.5 MB request body limit. */
+export const UPLOAD_CHUNK_BYTES = 3 * 1024 * 1024;
+
 export async function requireUploadQuota(client: SupabaseClient, teamId: string) {
   const limit = Number(process.env.UPLOAD_DAILY_LIMIT ?? 3);
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count, error } = await client.from("deals").select("id", { count: "exact", head: true }).eq("team_id", teamId).gte("created_at", since);
+  // Uploads that never finished don't count.
+  const { count, error } = await client
+    .from("deals")
+    .select("id", { count: "exact", head: true })
+    .eq("team_id", teamId)
+    .neq("status", "uploading")
+    .gte("created_at", since);
   if (error) throw new Error(error.message);
   if ((count ?? 0) >= limit) throw new AccessError(`Daily limit reached (${limit} decks per day on the free tier). Try again tomorrow.`, 429);
 }

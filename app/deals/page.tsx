@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { canEdit, listDeals } from "@/lib/access";
+import { canEdit, listDeals, UPLOAD_STALE_MS, type DealRow } from "@/lib/access";
 import { RECOMMENDATION_LABELS, type Recommendation } from "@/lib/schemas/memo";
 
 export const dynamic = "force-dynamic";
+
+const stale = (d: DealRow) => d.status === "uploading" && Date.now() - new Date(d.created_at).getTime() > UPLOAD_STALE_MS;
 
 export default async function DealsPage() {
   const deals = await listDeals();
@@ -32,7 +34,7 @@ export default async function DealsPage() {
                   <span className="font-medium">{d.company_name}</span>
                   <span className="text-sm text-muted-foreground">{[d.sector, d.stage, d.geography].filter(Boolean).join(" · ")}</span>
                 </div>
-                <Badge variant="secondary">{d.recommendation ? RECOMMENDATION_LABELS[d.recommendation as Recommendation] : d.status}</Badge>
+                <Badge variant="secondary">{d.recommendation ? RECOMMENDATION_LABELS[d.recommendation as Recommendation] : stale(d) ? "upload failed" : d.status}</Badge>
               </Link>
             </li>
           ))}
