@@ -1,4 +1,5 @@
-// Groq (OpenAI-compatible chat API, free plan). Text only: it can't read PDFs.
+// Groq (OpenAI-compatible chat API, free plan). It can't read PDFs; the "vision" tier model
+// (GROQ_VISION_MODEL) reads images, used to OCR PDF pages when Gemini is out of quota.
 import { env, requireEnv } from "../env";
 import { LLMError, parseRetryAfter } from "../limiter";
 import type { ChatMessage, ChatRequest, ChatResponse, Provider, ToolCall } from "./types";
@@ -12,13 +13,21 @@ export function toGroqMessages(system: string | undefined, messages: ChatMessage
   if (system) out.push({ role: "system", content: system });
   for (const m of messages) {
     if (m.role === "user") {
-      const text = m.parts
-        .map((p) => {
-          if (!("text" in p)) throw new LLMError("Groq cannot read files; use Gemini for this step", "groq", 400);
-          return p.text;
-        })
-        .join("\n");
-      out.push({ role: "user", content: text });
+      const images = m.parts.filter((p): p is { inline: { mimeType: string; data: string } } => "inline" in p && p.inline.mimeType.startsWith("image/"));
+      for (const p of m.parts) {
+        if (!("text" in p) && !images.includes(p as (typeof images)[number])) throw new LLMError("Groq cannot read files; use Gemini for this step", "groq", 400);
+      }
+      if (!images.length) {
+        out.push({ role: "user", content: m.parts.map((p) => ("text" in p ? p.text : "")).join("\n") });
+        continue;
+      }
+      // Image-reading models take OpenAI-style content parts.
+      out.push({
+        role: "user",
+        content: m.parts.map((p) =>
+          "text" in p ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: `data:${(p as (typeof images)[number]).inline.mimeType};base64,${(p as (typeof images)[number]).inline.data}` } },
+        ),
+      });
     } else if (m.role === "assistant") {
       if (m.raw?.provider === "groq") {
         out.push(m.raw.value as OMessage);
@@ -123,8 +132,8 @@ async function post(body: unknown): Promise<OResponse> {
 
 export const groq: Provider = {
   name: "groq",
-  // Groq has one configured model; "lite" uses the same.
-  model: () => requireEnv("GROQ_MODEL"),
+  // One text model ("lite" uses the same) and an image-reading model for OCR.
+  model: (tier) => requireEnv(tier === "vision" ? "GROQ_VISION_MODEL" : "GROQ_MODEL"),
   async chat(req) {
     try {
       return parseGroqResponse(await post(buildGroqBody(req, "schema")));

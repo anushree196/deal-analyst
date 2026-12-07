@@ -15,7 +15,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       </span>
       <h1 className="text-2xl font-semibold tracking-tight">Something went wrong</h1>
       <p className="text-muted-foreground">
-        This page couldn&apos;t load. The free services behind Deal Analyst sometimes pause or hit their daily limits; trying again in a minute usually works.
+        This page couldn&apos;t load. The free services behind FirstRead sometimes pause or hit their daily limits; trying again in a minute usually works.
       </p>
       {error.digest && <p className="text-xs text-muted-foreground">Reference: {error.digest}</p>}
       <div className="flex gap-2">

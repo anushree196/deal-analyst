@@ -6,7 +6,7 @@ import { env } from "./env";
 import { embedBatchSize, limited, limitedEmbed, LLMError, type ProviderName } from "./limiter";
 import { gemini } from "./providers/gemini";
 import { groq } from "./providers/groq";
-import { isTextOnly, type ChatMessage, type ChatRequest, type ChatResponse, type EmbedTask, type Part, type Provider, type ToolSpec } from "./providers/types";
+import { isTextOnly, type Tier, type ChatMessage, type ChatRequest, type ChatResponse, type EmbedTask, type Part, type Provider, type ToolSpec } from "./providers/types";
 
 export type { Part } from "./providers/types";
 
@@ -15,7 +15,7 @@ const PROVIDERS: Record<ProviderName, Provider> = { gemini, groq };
 export interface CallOptions {
   prompt: string | Part[];
   system?: string;
-  tier?: "main" | "lite";
+  tier?: Tier;
   provider?: ProviderName; // default gemini
   fallback?: boolean; // default true
   temperature?: number;
@@ -54,7 +54,7 @@ function noteFailure(model: string, err: unknown) {
 }
 
 /** Gemini models to try in order: the tier's model, then GEMINI_FALLBACK_MODEL (comma-separated). */
-export function geminiChain(tier: "main" | "lite"): string[] {
+export function geminiChain(tier: Tier): string[] {
   const fallbacks = (env("GEMINI_FALLBACK_MODEL") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return [...new Set([gemini.model(tier), ...fallbacks])];
 }

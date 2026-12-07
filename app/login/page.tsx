@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="animate-in fade-in slide-in-from-bottom-2 flex w-full max-w-md flex-col gap-6 rounded-2xl border bg-card p-6 shadow-[0_30px_80px_-30px_oklch(0.33_0.1_262/0.3)] duration-500 sm:p-8">
       <div className="flex flex-col items-center gap-3 text-center">
         <LogoMark className="size-10 rounded-xl" />
-        <h1 className="text-2xl font-semibold tracking-tight">Sign in to Deal Analyst</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Sign in to FirstRead</h1>
         <p className="text-sm text-muted-foreground">You get your own empty workspace. No password needed.</p>
       </div>
       {q.sent ? (

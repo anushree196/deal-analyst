@@ -1,7 +1,9 @@
 // PDF decks: Gemini reads the PDF directly (text layer + rendered pages, so image-only slides,
 // charts and screenshots are read too) and returns per-slide JSON.
 import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from "pdf-lib";
+import { LLMError } from "../limiter";
 import { generateJSON, type Part } from "../llm";
+import { fallbackEnabled, readPdfDeckFallback } from "./pdf-fallback";
 import { uploadGeminiFile } from "../providers/gemini";
 import { DeckSchema, type Slide } from "../schemas/slides";
 
@@ -95,7 +97,21 @@ export async function readPdfDeck(bytes: Uint8Array, filename = "deck.pdf"): Pro
   const readPages = pages === null ? null : Math.min(pages, MAX_PAGES);
   const ranges: Array<[number, number] | null> = readPages === null ? [null] : pageRanges(readPages);
 
-  const results = await Promise.all(
+  let results;
+  try {
+    results = await readWithGemini(filePart, pages, ranges);
+  } catch (e) {
+    // Every Gemini model over quota (or down): read the text layer locally and OCR image-only
+    // pages with Groq's image model, instead of failing the upload.
+    if (!(e instanceof LLMError) || !e.isRetryable || !fallbackEnabled()) throw e;
+    console.warn(`[pdf] Gemini unavailable (${e.status}); using the backup reader`);
+    return readPdfDeckFallback(bytes, MAX_PAGES);
+  }
+  return finish(results, ranges, info, pages, readPages);
+}
+
+function readWithGemini(filePart: Part, pages: number | null, ranges: Array<[number, number] | null>) {
+  return Promise.all(
     ranges.map((range) =>
       generateJSON({
         system: DECK_READER_SYSTEM,
@@ -114,6 +130,15 @@ export async function readPdfDeck(bytes: Uint8Array, filename = "deck.pdf"): Pro
       }),
     ),
   );
+}
+
+function finish(
+  results: Awaited<ReturnType<typeof readWithGemini>>,
+  ranges: Array<[number, number] | null>,
+  info: PdfInfo | null,
+  pages: number | null,
+  readPages: number | null,
+): ReadDeckResult {
 
   const bySlide = new Map<number, Slide>();
   const provider = results[0].provider;

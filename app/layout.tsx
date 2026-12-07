@@ -21,7 +21,7 @@ const memoSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Deal Analyst · first-pass startup analysis, every claim checked",
+  title: "FirstRead · first-pass startup analysis, every claim checked",
   description: "Your fund's first-pass analyst: reads the deck, checks every claim, scores against your thesis and writes a memo where every sentence is cited.",
 };
 

@@ -1,5 +1,7 @@
 import type { ProviderName } from "../limiter";
 
+export type Tier = "main" | "lite" | "vision";
+
 /** A piece of user input: text, a file as base64, or a file already uploaded to Gemini's Files API. */
 export type Part =
   | { text: string }
@@ -54,7 +56,8 @@ export type EmbedTask = "document" | "query";
 
 export interface Provider {
   name: ProviderName;
-  model(tier: "main" | "lite"): string;
+  /** "vision" = a model that reads images (Groq OCR fallback for PDF pages). */
+  model(tier: Tier): string;
   chat(req: ChatRequest): Promise<ChatResponse>;
   embed?(texts: string[], task: EmbedTask): Promise<number[][]>;
 }

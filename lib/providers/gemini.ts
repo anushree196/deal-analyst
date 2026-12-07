@@ -125,7 +125,7 @@ function normalize(v: number[]): number[] {
 
 export const gemini: Provider = {
   name: "gemini",
-  model: (tier) => requireEnv(tier === "lite" ? "GEMINI_LITE_MODEL" : "GEMINI_MODEL"),
+  model: (tier) => requireEnv(tier === "lite" ? "GEMINI_LITE_MODEL" : "GEMINI_MODEL"), // Gemini models all read images
   async chat(req) {
     const json = (await call(`models/${req.model}:generateContent`, buildGeminiBody(req))) as GResponse;
     return parseGeminiResponse(json);

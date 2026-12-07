@@ -59,7 +59,7 @@ function ProductPreview() {
           <span className="size-2.5 rounded-full bg-border" />
           <span className="size-2.5 rounded-full bg-border" />
           <span className="size-2.5 rounded-full bg-border" />
-          <span className="ml-3 truncate font-mono text-[0.7rem] text-muted-foreground">deal-analyst / Northbeam Seed / Loadstar Carbon</span>
+          <span className="ml-3 truncate font-mono text-[0.7rem] text-muted-foreground">firstread / Northbeam Seed / Loadstar Carbon</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
           <div>
@@ -157,7 +157,7 @@ export default function Home() {
               <span className="mt-2 block font-serif font-normal text-primary italic">Every claim checked, every sentence cited.</span>
             </h1>
             <p className="max-w-2xl text-lg leading-8 text-pretty text-muted-foreground">
-              Upload a pitch deck. Deal Analyst reads every slide, checks the claims against the web, scores the company against your thesis and past
+              Upload a pitch deck. FirstRead reads every slide, checks the claims against the web, scores the company against your thesis and past
               deals, and drafts a memo your partners can audit line by line. Humans decide.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -331,7 +331,7 @@ export default function Home() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>Deal Analyst · built on free tiers · MIT licence. Demo companies, people and numbers are fictional.</p>
+          <p>FirstRead · built on free tiers · MIT licence. Demo companies, people and numbers are fictional.</p>
           <p className="max-w-md sm:text-right">
             The free demo uses Google&apos;s free Gemini tier, which may use inputs to improve Google products. Don&apos;t upload confidential decks.
           </p>

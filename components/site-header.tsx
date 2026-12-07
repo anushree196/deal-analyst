@@ -12,7 +12,7 @@ export async function SiteHeader() {
         <nav className="flex items-center gap-1">
           <Link href={ctx ? "/deals" : "/"} className="mr-3 flex items-center gap-2 font-semibold tracking-tight">
             <LogoMark />
-            <span>Deal Analyst</span>
+            <span>FirstRead</span>
           </Link>
           {ctx && <NavLinks />}
         </nav>
