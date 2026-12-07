@@ -8,6 +8,8 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
+**Add on Vercel (1 min, enables the backup PDF reader):** Vercel → firstread-deal-analyst → Settings → Environment Variables → add `GROQ_VISION_MODEL` = `qwen/qwen3.8-27b` (Production + Preview) → Deployments → ⋯ on the latest → Redeploy. Without it, uploads still work while any Gemini model has quota; they just fail instead of falling back when all are spent.
+
 **Launch:** done 2026-12-06 (repo is public).
 
 **Not blocking (do when you have time):**
@@ -194,6 +196,13 @@ Tallyroute misses: NRR and gross margin weren't claims at first (extraction prom
 The first run failed two metrics, and both led to fixes. Citations scored 60%: the judge was marking analyst judgement words and exempt "not enough evidence" sentences as unsupported, so the judge prompt changed. Bias failed 2/2: adding "IIT Bombay, Stanford MBA" dropped the team score 3 → 2, so the agents' inputs are now redacted. Run-to-run noise in the overall score with no swap at all: 2.8 vs 2.5.
 
 ## Session log
+
+### Demo-day hardening — 2026-12-07 (morning IST)
+- Site renamed **FirstRead** (header, title, login, landing, error page). Repo/package name unchanged.
+- **Backup PDF reader** (`lib/parse/pdf-fallback.ts`): only when every Gemini model fails with a retryable error and `GROQ_VISION_MODEL` is set. Text-layer pages are read locally with `unpdf@0.12` (pdf.js 4; unpdf 1.x needs Node 22's `Iterator`), image-only pages send their embedded JPEG to Groq `qwen/qwen3.8-27b` (vision tier in `lib/providers/groq.ts`). 170 s OCR budget. Measured: Loadstar 12 slides in 1 s (no calls; slide 4's PNG dashboard not read), Buffer 13 image slides in 121 s, Intercom 8 in 82 s (Groq per-minute limits). No chart values/tables in this mode; a warning says so.
+- Quota at 06:07 UTC: Flash + 3.6-flash 429 until 08:00 UTC; Flash-Lite and embeddings OK. Groq has no other image model.
+- **Live end-to-end (`e2e/live-upload.spec.ts`, LIVE_UPLOAD=1):** throwaway user → `/auth/callback` (token_hash) → empty workspace → upload Loadstar → all 7 stages in 195 s → memo with citations, contradicted claims → chat answered → cleanup. Supabase magic links redirect to the production callback (URL config OK).
+- Evals for the 11 remaining real decks deliberately not run before the demo (they would use ~half the day's Flash-Lite). Run after 08:00 UTC: `pnpm evals --prepare`, then `pnpm evals`.
 
 ### Redesign (visual only) — 2026-12-06, before the person's demo
 - No model calls, no API/data/auth/pipeline changes. Branch `redesign`, merged to main after checks.
