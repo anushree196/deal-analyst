@@ -48,7 +48,7 @@ _(Write exact asks here when blocked. Clear when done.)_
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** finish 3.5 after 08:00 UTC (fresh quota), and only after the person's jury demo: run the real-deck bias swaps (`pnpm evals --skip-judge`, ~30 Flash-Lite calls per deck). Optionally re-embed chunks stored without embeddings on 2026-12-08 (keyword-only today). Then mark 3.5 ✅.
+**Next session:** after 08:00 UTC (fresh quota), and only after the person's jury demo: re-run the two demo memos (see 3.5 part 3), then run the real-deck bias swaps (`pnpm evals --skip-judge`, ~30 Flash-Lite calls per deck). Optionally re-embed chunks stored without embeddings on 2026-12-08 (keyword-only today). Then mark 3.5 ✅.
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (public) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -221,6 +221,7 @@ The first run failed two metrics, and both led to fixes. Citations scored 60%: t
 - The runner now writes `evals/summary.json`. The landing page's "Trust, measured" cards read it, and the README block between `<!-- evals:start/end -->` is rewritten too. `pnpm evals --deck __none__` regenerates both without model calls.
 - Results: real decks extraction 95% (64 fields), citations 84% (214), claims 71% (45), retrieval 71% (73). Of 15 claim misses, 10 were claims not picked out, 4 too cautious, and 1 false "supported". Demo-deck citations fell to 54% after the reseed (memos written by Flash-Lite/Groq, not 3.5-flash).
 - **Quota:** this run used the day's `gemini-3.5-flash` (20) and all 1,000 embeddings. Today's chunks and queries are keyword-only. The bias swaps were skipped to save Flash-Lite for the next morning's demo.
+- **Reseeded demo memos are weaker:** they were written on Flash-Lite/Groq, because 3.5/3.6-flash were spent. In both, the recommendation sentence had no citation, so the guard removed it ("Not enough evidence." plus a Citation check notice). Loadstar thesis fit came out at 2/5 (it was 5). A re-run at about 14:50 UTC failed (Groq daily tokens spent, Flash-Lite 503), and its run rows were set back to done (the stored results were untouched). **After 08:00 UTC:** `pnpm demo:seed --from analyse` and `pnpm demo:seed --deck deck_tallyroute --from analyse` on gemini-3.5-flash, then `git checkout tests/fixtures/loadstar-slides.json`.
 - **Lesson:** TaskStop on a background `pnpm` shell leaves its node children running. Check `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` and stop only your own PIDs.
 
 ### Session 3.5 (part 2) — Score what's ready, demo-proof the quota fallbacks — 2026-12-06
