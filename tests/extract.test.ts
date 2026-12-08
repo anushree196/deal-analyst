@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkQuote, normalize, quoteScore } from "@/lib/grounding";
 import { differentPeriods, differs, digitGroups, parseNumber, periodTags } from "@/lib/numbers";
-import { checkExtraction, effectiveFields, runExtract } from "@/lib/pipeline/extract";
+import { checkExtraction, effectiveFields, runExtract, runwayGap } from "@/lib/pipeline/extract";
 import { advance, getRuns, STAGES, startRun } from "@/lib/pipeline/runner";
 import { FIELD_KEYS, fromModel, type Extraction, type Field } from "@/lib/schemas/deal";
 import type { Slide } from "@/lib/schemas/slides";
@@ -133,6 +133,31 @@ describe("checkExtraction", () => {
     expect(out.fields.arr!.conflict).toBe(true);
   });
 
+  it("flags runway the round can't cover at the stated burn (Brackwell), and nothing else", () => {
+    // Brackwell slides 11-12: "$4.0M seed … 24 months of runway"; net burn table in $K/mo.
+    const brackwell = {
+      runway_months: field({ value_text: "24 months", value: 24, slide: 12, quote: "24 months of runway" }),
+      round_size: field({ value_text: "$4.0M", value: 4_000_000, slide: 12, quote: "The ask: $4.0M seed" }),
+      burn_monthly: field({ value_text: "210", value: 210, slide: 11, quote: "Net burn ($K / mo, Dec) 45 210 360 410" }),
+    };
+    const out = checkExtraction(raw(brackwell), deck);
+    expect(out.fields.runway_months!.conflict).toBe(true);
+    expect(out.fields.runway_months!.other_mentions[0]).toMatchObject({ slide: 11, value_text: expect.stringMatching(/^about 19 months implied by the round and burn/) });
+    expect(out.warnings.some((w) => w.startsWith("Runway: 24 months (slide 12) is longer than the round covers"))).toBe(true);
+    expect(runwayGap({ ...raw(brackwell).fields, burn_monthly: field({ value_text: "$210K/mo", value: 210_000, slide: 11, quote: "Net burn $210K/mo" }) })).not.toBeNull();
+
+    const quiet = (f: Parameters<typeof raw>[0]) => runwayGap(raw(f).fields);
+    // Loadstar / Tallyroute: the round covers the stated runway.
+    expect(quiet({ runway_months: field({ value_text: "14 months", slide: 11, quote: "Runway 14 months" }), round_size: field({ value_text: "$750k", value: 750_000, slide: 11, quote: "Raising $750k" }), burn_monthly: field({ value_text: "$45k", value: 45_000, slide: 11, quote: "Monthly burn $45k" }) })).toBeNull();
+    // Runway from cash on another slide, not from the round (NorthStar, Front): not checked.
+    expect(quiet({ runway_months: field({ value_text: "24 months", slide: 7, quote: "Runway 24 months" }), round_size: field({ value_text: "$4M", value: 4e6, slide: 2, quote: "Raising $4M" }), burn_monthly: field({ value_text: "$210k", value: 210_000, slide: 7, quote: "Burn $210k" }) })).toBeNull();
+    // Ranges and annual burn are ambiguous: not checked.
+    expect(quiet({ ...brackwell, round_size: field({ value_text: "$3-$4M", slide: 12, quote: "Raising $3-$4M" }) })).toBeNull();
+    expect(quiet({ ...brackwell, burn_monthly: field({ value_text: "$2.5M per year", value: 2.5e6, slide: 11, quote: "Burn $2.5M per year" }) })).toBeNull();
+    // Within 20%: rounding, not a red flag.
+    expect(quiet({ ...brackwell, runway_months: field({ value_text: "21 months", slide: 12, quote: "21 months of runway" }) })).toBeNull();
+  });
+
   it("normalises period tags", () => {
     expect([...periodTags("150% net retention at 1 year")]).toEqual(["age-12m"]);
     expect([...periodTags("NRR after 12 months")]).toEqual(["age-12m"]);
@@ -218,6 +243,29 @@ describe("runExtract", () => {
     ]);
     expect(tables.claims[2]).toMatchObject({ category: "consistency", verdict: "contradicted", evidence: [{ slide: 6 }, { slide: 11 }] });
     expect(tables.deals[0]).toMatchObject({ sector: "Climate software", stage: "seed" }); // fills blanks only
+  });
+
+  it("saves a runway gap as a contradicted claim with all three slides as evidence", async () => {
+    const { client, tables } = fakeDb({
+      documents: [{ id: "doc", deal_id: "deal", kind: "deck", status: "ready" }],
+      slides: deck.map((s) => ({ ...s, document_id: "doc" })),
+      deals: [{ id: "deal", company_name: "Brackwell", sector: null, stage: null, geography: null }],
+    });
+    const model = raw({
+      runway_months: field({ value_text: "24 months", value: 24, slide: 12, quote: "24 months of runway" }),
+      round_size: field({ value_text: "$4.0M", value: 4_000_000, slide: 12, quote: "The ask: $4.0M seed" }),
+      burn_monthly: field({ value_text: "$210K", value: 210_000, slide: 11, quote: "Net burn ($K / mo, Dec) 45 210 360 410" }),
+    });
+    mockFetch([["generativelanguage", () => json(geminiText(JSON.stringify(toModel(model))))]]);
+    await runExtract(client, { teamId: "team", dealId: "deal" });
+    const gap = tables.claims.find((c) => c.category === "consistency");
+    expect(gap).toMatchObject({
+      text: "Runway of 24 months (slide 12) is longer than the round covers at the stated burn: about 19 months ($4.0M ÷ $210K/month)",
+      verdict: "contradicted",
+      slide: 12,
+      evidence: [{ slide: 12 }, { slide: 12 }, { slide: 11 }],
+    });
+    expect(gap!.rationale).toContain("Cash already in the bank could close the gap");
   });
 
   it("refuses to run before a deck is read", async () => {

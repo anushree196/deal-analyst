@@ -14,6 +14,7 @@ import {
   type CheckedExtraction,
   type CheckedField,
   type Extraction,
+  type Field,
   type FieldKey,
 } from "../schemas/deal";
 import { slideSearchText, type Slide } from "../schemas/slides";
@@ -35,6 +36,46 @@ function oneSeries(f: { value_text: string; quote: string; slide: number; period
     return a.length > 0 && b.length > 0 && a.every((x) => g.has(x)) && b.every((x) => g.has(x));
   };
   return inBoth(f.quote) && inBoth(m.quote);
+}
+
+/** Marks a mention computed from other numbers (runway check), not stated on a slide. */
+export const IMPLIED_RUNWAY = "implied by the round and burn";
+
+/** Amount in a field: the model's value, else the parsed text; "$K" table headers scale up. */
+function amount(f: Field): number | null {
+  if (/\d\s*[-–]\s*\$?\d/.test(f.value_text)) return null; // a range ("$6-$8M") is ambiguous
+  let n = f.value ?? parseNumber(f.value_text);
+  if (n !== null && n < 1000 && /\(\s*\$?\s*k\b|\$\s*k\b|\$000|in thousands/i.test(`${f.value_text} ${f.unit ?? ""} ${f.quote}`)) n *= 1000;
+  return n !== null && n > 0 ? n : null;
+}
+
+/**
+ * Runway check, plain arithmetic, no model: when the deck ties a runway claim to the round (same
+ * slide, or the round amount in the runway quote), round ÷ monthly burn should roughly cover it.
+ * Brackwell: "$4.0M seed … 24 months of runway" with net burn $210K/mo → about 19 months.
+ * Returns the implied runway as an extra mention, or null when the numbers agree or can't be checked.
+ */
+export function runwayGap(fields: Record<FieldKey, Field | null>): Field["other_mentions"][number] | null {
+  const runway = fields.runway_months;
+  const round = fields.round_size;
+  const burn = fields.burn_monthly;
+  if (!runway || !round || !burn) return null;
+  if (/\b(year|annual|yr|p\.?\s?a)\b/i.test(burn.value_text)) return null; // not a monthly figure
+  const r = parseNumber(runway.value_text) ?? runway.value;
+  if (r === null) return null;
+  const stated = /\b(years?|yrs?)\b/i.test(runway.value_text) ? r * 12 : r;
+  const raise = amount(round);
+  const monthly = amount(burn);
+  if (!raise || !monthly || raise <= monthly || stated <= 0 || stated > 120) return null;
+  const tied = runway.slide === round.slide || digitGroups(round.value_text).some((d) => digitGroups(runway.quote).includes(d));
+  if (!tied) return null;
+  const implied = raise / monthly;
+  if (stated <= implied * 1.2 || stated - implied < 3) return null;
+  return {
+    value_text: `about ${Math.round(implied)} months ${IMPLIED_RUNWAY} (${round.value_text} ÷ ${burn.value_text}/month)`,
+    slide: burn.slide,
+    quote: burn.quote,
+  };
 }
 
 /** Grounding + conflict detection. Pure: easy to test. */
@@ -68,6 +109,13 @@ export function checkExtraction(raw: Extraction, slides: Slide[]): CheckedExtrac
       const others = f.other_mentions.map((m) => `${m.value_text} (slide ${m.slide})`).join(", ");
       warnings.push(`${label}: deck disagrees with itself — ${f.value_text} (slide ${f.slide}) vs ${others}`);
     }
+  }
+
+  // Stated runway longer than the round covers at the stated burn: flag it like a cross-slide conflict.
+  const gap = runwayGap(raw.fields);
+  if (gap && fields.runway_months) {
+    fields.runway_months = { ...fields.runway_months, conflict: true, other_mentions: [...fields.runway_months.other_mentions, gap] };
+    warnings.push(`${FIELD_LABELS.runway_months}: ${fields.runway_months.value_text} (slide ${fields.runway_months.slide}) is longer than the round covers — ${gap.value_text}`);
   }
 
   const claim_grounding = raw.claims.map((c) => checkQuote(c.quote, c.slide, texts, null));
@@ -150,6 +198,25 @@ export async function runExtract(client: SupabaseClient, input: { teamId: string
     const f = checked.fields[key];
     if (!f?.conflict) continue;
     for (const m of f.other_mentions) {
+      if (m.value_text.includes(IMPLIED_RUNWAY)) {
+        const round = checked.fields.round_size!;
+        claimRows.push({
+          deal_id: input.dealId,
+          team_id: input.teamId,
+          text: `Runway of ${f.value_text} (slide ${f.slide}) is longer than the round covers at the stated burn: ${m.value_text.replace(` ${IMPLIED_RUNWAY}`, "")}`,
+          category: CONSISTENCY,
+          slide: f.slide,
+          quote: f.quote,
+          verdict: "contradicted",
+          rationale: `The deck claims ${f.value_text} of runway, but ${round.value_text} (slide ${round.slide}) at ${checked.fields.burn_monthly!.value_text} a month (slide ${m.slide}) lasts ${m.value_text.replace(/ implied by.*$/, "")}, before any burn increase. Cash already in the bank could close the gap; the deck doesn't say.`,
+          evidence: [
+            { kind: "slide", title: `Slide ${f.slide}`, slide: f.slide, text: f.quote },
+            { kind: "slide", title: `Slide ${round.slide}`, slide: round.slide, text: round.quote },
+            { kind: "slide", title: `Slide ${m.slide}`, slide: m.slide, text: m.quote },
+          ],
+        });
+        continue;
+      }
       if (!differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN) || differentPeriods(f.quote, m.quote) || oneSeries(f, m)) continue;
       claimRows.push({
         deal_id: input.dealId,
