@@ -213,6 +213,11 @@ The first run failed two metrics, and both led to fixes. Citations scored 60%: t
 - `e2e/tour.spec.ts`: `TOUR_DIR=<dir> pnpm e2e --project desktop -g tour` screenshots every demo page and prints console errors (only the expected 404). Before/after shots in `docs/screenshots/redesign/`.
 - The demo fund also lists a "Northstar" (Series B) deal from earlier testing; left as is (data untouched).
 
+### Demo prep — 2026-12-08 (evening)
+- **Bugs fixed (offline tests added):** (1) The conflict check flagged values for different periods as contradictions. Front's "120% NRR at 6 months" vs "150% at 1 year" and its quarterly LTV/CAC row (2.5, 2.6, 4.4) were both flagged. `periodTags`/`differentPeriods` (cohort ages, quarters) plus `oneSeries` (both values in one quoted row, or a dated value with others on the same slide) now skip these. Cross-slide conflicts (Loadstar, Brackwell ARR) are still caught. (2) When the guard stripped all of the recommendation reasoning, the memo said "Not enough evidence." It now shows `NO_REASON` (pointing to the cited evidence), and that notice isn't counted as uncited.
+- The person's workspace now has the "Ridgeline Ventures" thesis (B2B software, Seed–Series B, US/Europe). Front 2016 was analysed there through the real pipeline (deal 835a49b0…), and its stored extraction was re-checked with the fixed conflict rule. The demo memos were regenerated on Flash-Lite; Loadstar's reasoning is back.
+- **Quota note:** Groq's free tier also has a 200k tokens/day limit (it refills gradually). Tonight's evals plus re-runs used it up, and Flash-Lite 503s are frequent in the evening (US daytime). When both fail, a step errors: retry it.
+
 ### Session 3.5 (part 3) — All 13 real decks scored; demo fund restored — 2026-12-08
 - `pnpm evals --prepare` ran all 13 real decks (gemini-3.6-flash → Flash-Lite; `GROQ_VISION_MODEL=` so the slow OCR backup stayed off). Alan resumed at analyse, Airbnb at memo (the Groq fallback hit its 8k TPM limit with a 413), and Front C at ingest.
 - **Front has 3 decks:** the runner now finds a deal by its deck file (`documents.title = <id>.pdf`), not by company name.
