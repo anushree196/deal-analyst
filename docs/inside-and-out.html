@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FirstRead: Inside and Out</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --navy:#1e3a8a; --navy2:#1d4ed8; --soft:#eff6ff; --green:#047857; --amber:#b45309; --red:#b91c1c; --grey:#f8fafc; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 21pt; color: var(--navy); margin: 0 0 4mm; letter-spacing: -0.3px; break-before: page; }
+  h1.first { break-before: auto; }
+  h1 .num { color: var(--navy2); opacity: .55; margin-right: 6px; }
+  h2 { font-size: 13.5pt; margin: 6mm 0 2mm; color: var(--ink); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; color: var(--navy); break-after: avoid; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: #f1f5f9; padding: 0 3px; border-radius: 3px; }
+  .src { color: var(--muted); font-size: 8.4pt; margin-top: -1mm; margin-bottom: 3mm; }
+  .src code { font-size: 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 1.6mm 2.2mm; vertical-align: top; text-align: left; }
+  th { background: var(--soft); color: var(--navy); font-weight: 600; }
+  tr { break-inside: avoid; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 3mm 4mm; margin: 3mm 0 4mm; background: var(--grey); break-inside: avoid; }
+  .box.blue { background: var(--soft); border-color: #bfdbfe; }
+  .box.green { background: #ecfdf5; border-color: #a7f3d0; }
+  .box.amber { background: #fffbeb; border-color: #fde68a; }
+  .box.red { background: #fef2f2; border-color: #fecaca; }
+  .box h3 { margin-top: 0; }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 600; padding: 0 6px; border-radius: 10px; border: 1px solid; margin-right: 4px; }
+  .tag.code { color: var(--green); border-color: #6ee7b7; background: #ecfdf5; }
+  .tag.llm { color: #6d28d9; border-color: #c4b5fd; background: #f5f3ff; }
+  .tag.nb { color: var(--red); border-color: #fca5a5; background: #fef2f2; }
+  figure { margin: 3mm 0 5mm; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.5mm; }
+  svg { max-width: 100%; height: auto; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15pt; color: var(--navy); }
+  .cover .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15pt; }
+  .cover h1.title { break-before: auto; font-size: 38pt; line-height: 1.05; margin: 0 0 5mm; color: var(--ink); }
+  .cover .sub { font-size: 14pt; color: var(--muted); max-width: 150mm; }
+  .cover .meta { font-size: 9.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4mm; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 3mm; break-inside: avoid; }
+  .card h3 { margin-top: 0; }
+  .small { font-size: 9pt; }
+  .muted { color: var(--muted); }
+  .kpi { font-size: 20pt; font-weight: 700; color: var(--navy); line-height: 1.1; }
+  .gl td:first-child { width: 30%; font-weight: 600; }
+  .q { font-weight: 600; margin-top: 3mm; break-after: avoid; }
+  .avoid { break-inside: avoid; }
+  .toc li { margin-bottom: 0.6mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<section class="cover">
+  <div class="brand"><div class="logo">✓</div> FirstRead</div>
+  <div>
+    <h1 class="title">FirstRead:<br>Inside and Out</h1>
+    <p class="sub">How an AI analyst reads a startup pitch deck, checks its claims, scores it against a fund's own rules, and writes a cited first-pass memo for a person to review.</p>
+  </div>
+  <div class="meta">
+    Written from the code in this repository (the "Deal Analyst" repo; the live site is branded FirstRead), as of 9 December 2026.<br>
+    Every technical statement points to the file it comes from. Anything planned but not built is marked <span class="tag nb">not built</span>.<br>
+    Live site: firstread-deal-analyst.vercel.app
+  </div>
+</section>
+
+<!-- ============================================================ SUMMARY -->
+<h1 class="first" style="break-before: page;">One-page summary</h1>
+
+<div class="grid2">
+  <div class="card">
+    <h3>The problem</h3>
+    <p class="small">An investor's first look at a startup is slow and repetitive: read the deck, copy out the numbers, google the founders and the market, spot claims that don't hold up, and remember which past deal it resembles. A generic AI summary restates the deck, can invent facts, and doesn't know what <i>this</i> fund invests in.</p>
+  </div>
+  <div class="card">
+    <h3>What FirstRead does</h3>
+    <p class="small">You upload a deck (PDF or PPTX). Seven stages run one after another: read the slides, extract the numbers, research the web, find similar past deals, check the claims, score, and write the memo. The memo recommends <b>Pursue</b>, <b>Dig deeper</b> or <b>Pass</b>, <i>for human review</i>, and every factual sentence links to its source.</p>
+  </div>
+</div>
+
+<h2>Three rules that make it different</h2>
+<ol>
+  <li><b>Numbers come from structured extraction, never from free text.</b> Each number carries its slide and an exact quote, and code checks that the quote is really on that slide.</li>
+  <li><b>Every statement is cited, or it is removed.</b> A sentence in the memo without a source like <code>[S6]</code> gets one repair attempt, then it is deleted. If the evidence isn't there, the memo says "not enough evidence".</li>
+  <li><b>The fund's own rules drive the judgement.</b> The fund's thesis (focus, must-haves, red flags, score weights) and its past memos shape the score, so the same deck scores differently for different funds.</li>
+</ol>
+
+<h2>What's code and what's AI</h2>
+<p><span class="tag code">CODE</span> Deterministic rules (same input → same output): the quote check, the "deck contradicts itself" check, the new runway check, the claim-verdict rules, the score caps, the weighted overall score, removal of uncited sentences, bias filtering, quotas and team isolation.</p>
+<p><span class="tag llm">AI</span> Model judgement: reading slides, pulling out numbers and claims, deciding a claim's verdict, the 1–5 scores, and the memo's wording and recommendation. These can vary a little between runs.</p>
+
+<h2>Built on free tiers only</h2>
+<p>Google Gemini (reading, scoring, memo), Groq <code>gpt-oss-120b</code> (claim checks, reranking, backup), Gemini embeddings (search), Tavily (web search), Supabase (database, login, files) and Vercel (hosting). No card is needed anywhere.</p>
+
+<h2>How well it works (eval run of 8 Dec 2026, 15 decks)</h2>
+<table>
+  <tr><th>Metric</th><th>Result</th><th>Target</th></tr>
+  <tr><td>Numbers extracted correctly</td><td>96% of 76 fields</td><td>≥ 85% ✅</td></tr>
+  <tr><td>Uncited factual sentences in memos</td><td>0 in 15 memos</td><td>0 ✅</td></tr>
+  <tr><td>Search finds the right slides (precision@5)</td><td>71%</td><td>≥ 70% ✅</td></tr>
+  <tr><td>Citations that really support their sentence</td><td>79% of 253</td><td>≥ 90% ❌</td></tr>
+  <tr><td>Claim verdicts matching our labels</td><td>73% of 55</td><td>≥ 75% ❌</td></tr>
+</table>
+<p class="src">Source: <code>evals/RESULTS.md</code>. Two targets are missed; section 8 explains why.</p>
+
+<!-- ============================================================ CONTENTS -->
+<h1>Contents</h1>
+<ol class="toc">
+  <li>The story: the problem investors face</li>
+  <li>Originality: how FirstRead differs</li>
+  <li>Glossary: every term and number in a memo</li>
+  <li>The real-life pipeline, step by step (with architecture and flow diagrams)</li>
+  <li>Every internal part, and what model or service it uses</li>
+  <li>Scoring: exactly how every score is calculated, plus a walk through a real memo</li>
+  <li>The fund thesis: what it is, where to enter it, and how it changes scores</li>
+  <li>Evaluation: what each metric means and the honest results</li>
+  <li>Impact, benefits and limits</li>
+  <li>Setup and usage</li>
+  <li>Likely audience questions</li>
+  <li>Appendix: what this document couldn't verify</li>
+</ol>
+
+<!-- ============================================================ 1 STORY -->
+<h1><span class="num">1</span>The story</h1>
+
+<h2>A day in the life of a junior investor</h2>
+<p>A seed-stage venture fund sees hundreds of pitch decks a year. Each one is 10–40 slides of the founders' best case. Before a partner spends an hour on a call, someone does a <b>first pass</b>:</p>
+<ul>
+  <li>read the deck and write down the key numbers (revenue, burn, runway, customers, round size);</li>
+  <li>search the web for the founders, the market and the competitors;</li>
+  <li>notice which claims don't hold up, such as a revenue figure that differs between two slides;</li>
+  <li>remember which past deal of the fund's this one resembles, and what the fund learned from it;</li>
+  <li>write a short memo: pursue, dig deeper or pass.</li>
+</ul>
+<p>This work is slow, repetitive and easy to get wrong when tired. The most useful part, catching what doesn't add up, is also the easiest to miss.</p>
+
+<h2>Why "just ask ChatGPT" isn't enough</h2>
+<ul>
+  <li><b>It restates the deck.</b> A deck is the company's own sales pitch. A summary of it is still the company's claim, not evidence.</li>
+  <li><b>It can invent things.</b> A language model can write a confident number that isn't on any slide.</li>
+  <li><b>You can't check it.</b> Without a link from each sentence to its source, an investor has to re-read everything to trust it.</li>
+  <li><b>It doesn't know the fund.</b> Every fund has its own rules ("we only do B2B", "we need 70% gross margin"). A generic summary ignores them.</li>
+</ul>
+
+<h2>FirstRead's answer</h2>
+<p>FirstRead does the first pass and shows its work. Every number has a slide and a quote. Every claim gets a verdict (<b>supported</b>, <b>contradicted</b> or <b>unverifiable</b>) with the evidence. Every memo sentence has a clickable source. It is scored against the fund's own thesis. A person always makes the decision; the memo says "For human review" at the top.</p>
+<p class="src">Sources: <code>README.md</code> ("The problem"), <code>PLAN.md</code> section 1. The project started from the LVX "AI Analyst for Startup Evaluation" brief (Google Cloud Gen AI Exchange Hackathon), per <code>PLAN.md</code>.</p>
+
+<figure>
+<svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker></defs>
+  <rect x="10" y="20" width="170" height="160" rx="12" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="95" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#b91c1c">Before</text>
+  <text x="95" y="75" text-anchor="middle" font-size="11.5" fill="#0f172a">Read 30 slides</text>
+  <text x="95" y="95" text-anchor="middle" font-size="11.5" fill="#0f172a">Copy numbers by hand</text>
+  <text x="95" y="115" text-anchor="middle" font-size="11.5" fill="#0f172a">Google everything</text>
+  <text x="95" y="135" text-anchor="middle" font-size="11.5" fill="#0f172a">Hope you spot conflicts</text>
+  <text x="95" y="155" text-anchor="middle" font-size="11.5" fill="#0f172a">Memo from memory</text>
+  <line x1="185" y1="100" x2="245" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#a1)"/>
+  <rect x="250" y="40" width="250" height="120" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="375" y="72" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">FirstRead</text>
+  <text x="375" y="96" text-anchor="middle" font-size="11.5" fill="#0f172a">7 stages, a few minutes</text>
+  <text x="375" y="116" text-anchor="middle" font-size="11.5" fill="#0f172a">extract · research · check</text>
+  <text x="375" y="136" text-anchor="middle" font-size="11.5" fill="#0f172a">score vs thesis · cited memo</text>
+  <line x1="505" y1="100" x2="565" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#a1)"/>
+  <rect x="570" y="20" width="180" height="160" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="660" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#047857">Person decides</text>
+  <text x="660" y="75" text-anchor="middle" font-size="11.5" fill="#0f172a">Numbers with slide+quote</text>
+  <text x="660" y="95" text-anchor="middle" font-size="11.5" fill="#0f172a">Claims with verdicts</text>
+  <text x="660" y="115" text-anchor="middle" font-size="11.5" fill="#0f172a">Scores vs the fund's rules</text>
+  <text x="660" y="135" text-anchor="middle" font-size="11.5" fill="#0f172a">Every sentence cited</text>
+  <text x="660" y="155" text-anchor="middle" font-size="11.5" fill="#0f172a">Questions for founders</text>
+</svg>
+<figcaption>Figure 1. FirstRead does the repetitive first pass; the investor still decides.</figcaption>
+</figure>
+
+<!-- ============================================================ 2 ORIGINALITY -->
+<h1><span class="num">2</span>Originality: how FirstRead differs</h1>
+
+<p>This section compares FirstRead with a general chat assistant used on its own (paste a deck, ask for a summary). We did <b>not</b> test named commercial "AI analyst" products, so we make no claims about any specific one.</p>
+
+<table>
+  <tr><th style="width:28%">Question</th><th>General chat summary</th><th>FirstRead (what's in the code)</th></tr>
+  <tr><td>Where do numbers come from?</td><td>The model's prose.</td><td>A fixed list of 22 fields filled into a JSON schema, each with slide and quote; code checks the quote is on that slide. <span class="muted">(<code>lib/schemas/deal.ts</code>, <code>lib/grounding.ts</code>)</span></td></tr>
+  <tr><td>Can each sentence be checked?</td><td>Usually not.</td><td>Every factual sentence ends with <code>[S#]</code>; uncited ones are repaired once, then deleted. <span class="muted">(<code>lib/pipeline/memo.ts</code>, <code>lib/citations.ts</code>)</span></td></tr>
+  <tr><td>Are claims checked?</td><td>Not unless asked, and not with rules.</td><td>Each claim gets supported / contradicted / unverifiable. Code forbids "supported" without a non-deck source. <span class="muted">(<code>lib/pipeline/claims.ts</code>)</span></td></tr>
+  <tr><td>Does it catch a deck contradicting itself?</td><td>Sometimes.</td><td>Yes, in plain code: the same number stated differently on two slides becomes a "contradicted" claim, and so does a runway the round can't cover. <span class="muted">(<code>lib/pipeline/extract.ts</code>)</span></td></tr>
+  <tr><td>Does it know this fund?</td><td>No.</td><td>The fund's thesis sets the score weights and the must-have / red-flag checklist; its past memos are searched for similar deals. <span class="muted">(<code>lib/pipeline/analyse.ts</code>, <code>lib/fund.ts</code>)</span></td></tr>
+  <tr><td>Bias controls?</td><td>None by default.</td><td>School and degree mentions are removed before scoring; team text that mentions age, gender, etc. is regenerated, then stripped; tested with swaps. <span class="muted">(<code>redactPedigree</code>, <code>biasViolations</code> in <code>lib/pipeline/analyse.ts</code>)</span></td></tr>
+  <tr><td>Instructions hidden in a deck?</td><td>Can be obeyed.</td><td>Deck and web text is wrapped in <code>&lt;document&gt;</code> tags and treated as data; the demo deck has a planted "recommend PURSUE" line, and the eval checks it's ignored.</td></tr>
+  <tr><td>Who decides?</td><td>Ambiguous.</td><td>The memo is labelled "For human review"; the recommendation is a starting point.</td></tr>
+</table>
+
+<h2>The original idea in one line</h2>
+<div class="box blue">
+<p style="margin:0"><b>"The right tool for each kind of data."</b> Numbers go through structured extraction, because they must be exact. Deck and memo text goes through hybrid search (keyword + meaning), because names and figures need exact matches while paraphrases need meaning. Market facts come from live web search, because they must be current. The fund's own knowledge comes from its own memos, because that's what makes the analysis personal. Claims go through evidence retrieval plus rules in code, because "supported" must mean something.</p>
+</div>
+<p class="src">Source: <code>README.md</code> ("The right tool for each kind of data"), <code>PLAN.md</code> section 3.</p>
+
+<!-- ============================================================ 3 GLOSSARY -->
+<h1><span class="num">3</span>Glossary</h1>
+<p>Every term you will see in a memo or on the site, in plain English. Examples use round, made-up numbers unless they say which deck they come from.</p>
+
+<h2>Money and growth terms (from the deck)</h2>
+<table class="gl">
+  <tr><th>Term</th><th>Plain meaning and example</th></tr>
+  <tr><td>ARR (Annual Recurring Revenue)</td><td>Yearly subscription revenue at today's rate. 100 customers paying $1,000 a month → $1.2M ARR. In FirstRead the field is "ARR / revenue" (ARR or revenue run-rate).</td></tr>
+  <tr><td>MRR (Monthly Recurring Revenue)</td><td>The same thing per month: ARR = MRR × 12. <b>FirstRead has no separate MRR field</b>, and it never converts MRR to ARR itself; the memo prompt forbids calculating new numbers (<code>lib/prompts/memo.ts</code>).</td></tr>
+  <tr><td>Burn (monthly burn)</td><td>Net cash the company loses per month. "Net burn $210K/mo" means $210K more goes out than comes in each month.</td></tr>
+  <tr><td>Runway</td><td>How many months until the money runs out: cash ÷ monthly burn. $4.0M at $210K a month ≈ 19 months.</td></tr>
+  <tr><td>Round size / the ask</td><td>How much the company is raising now, e.g. "$4.0M seed".</td></tr>
+  <tr><td>Valuation (pre-money / post-money)</td><td>What the company is said to be worth before or after the new money. $6M post-money with a $750k raise → $5.25M pre-money.</td></tr>
+  <tr><td>SAFE</td><td>A common early-stage contract: money now, shares later at a future round.</td></tr>
+  <tr><td>Stage</td><td>Pre-seed → seed → Series A → Series B …: rounds of funding, from earliest to later.</td></tr>
+  <tr><td>Cheque size</td><td>How much one fund puts into one company, e.g. $1M–$8M.</td></tr>
+  <tr><td>TAM / SAM / SOM</td><td>Total market, the part the product can serve, and the part it can realistically win. Brackwell deck: 145,000 companies × $18,000 = $2.6B SAM.</td></tr>
+  <tr><td>Revenue growth</td><td>How fast revenue rises, e.g. "3x year over year".</td></tr>
+  <tr><td>Gross margin</td><td>Share of revenue left after the direct cost of delivering the product. Software is often 70%+.</td></tr>
+  <tr><td>NRR (Net Revenue Retention)</td><td>Revenue this year from last year's customers, including upsells, minus customers who left. Front deck: 150% at 1 year means those customers now pay 1.5× as much.</td></tr>
+  <tr><td>Churn</td><td>Customers (or revenue) lost over a period.</td></tr>
+  <tr><td>CAC / LTV / LTV:CAC</td><td>Cost to win a customer; total profit expected from that customer over time; their ratio. Front deck: LTV/CAC 4.4 in Q3 2017. Above 3 is usually called healthy.</td></tr>
+  <tr><td>CAC payback</td><td>Months for a customer to repay what it cost to win them. Brackwell: 11 months.</td></tr>
+  <tr><td>ACV</td><td>Average Contract Value: what one customer pays per year. Brackwell: $18K.</td></tr>
+  <tr><td>DAU / MAU</td><td>Daily ÷ monthly active users: how habit-forming a product is. Front deck: 64%.</td></tr>
+  <tr><td>Unit economics</td><td>The money of one customer: CAC, LTV, payback. One FirstRead field.</td></tr>
+  <tr><td>Use of funds</td><td>How the raise will be spent, e.g. 50% go-to-market, 30% engineering.</td></tr>
+</table>
+
+<h2>Fund terms</h2>
+<table class="gl">
+  <tr><th>Term</th><th>Plain meaning</th></tr>
+  <tr><td>Fund thesis</td><td>The fund's own rulebook, written before seeing any deck: what it invests in, what it requires, what it avoids, and how much each scoring area counts. See section 7.</td></tr>
+  <tr><td>Must-have</td><td>A thesis requirement. If the scorer marks one "not met", code caps thesis fit at 3/5.</td></tr>
+  <tr><td>Nice-to-have</td><td>A plus, but not required. No cap.</td></tr>
+  <tr><td>Red flag</td><td>Something the fund avoids. If the scorer marks one "present", code caps thesis fit at 2/5.</td></tr>
+  <tr><td>Past memos / IC notes</td><td>The fund's earlier write-ups and Investment Committee discussions. FirstRead searches them for similar deals.</td></tr>
+  <tr><td>IC</td><td>Investment Committee: the partners' meeting that decides.</td></tr>
+</table>
+
+<h2>FirstRead terms (on the site and in the memo)</h2>
+<table class="gl">
+  <tr><th>Term</th><th>Plain meaning</th></tr>
+  <tr><td>Recommendation</td><td><b>Pursue</b> (strong evidence, few open questions), <b>Dig deeper</b> (promising but key facts unverified or contradicted) or <b>Pass</b> (clear problems). Always "for human review". Written by the memo model following those definitions (<code>lib/prompts/memo.ts</code>).</td></tr>
+  <tr><td>Claim</td><td>A factual statement the deck makes that can be checked, e.g. "2,300 companies use Front today".</td></tr>
+  <tr><td>Verdict</td><td><b>Supported</b>: a non-deck source (a web page) states the same fact. <b>Contradicted</b>: a source, or another slide, says something incompatible. <b>Unverifiable</b>: nothing addresses it. "Unverifiable" doesn't mean false; it means not independently checked.</td></tr>
+  <tr><td>Consistency claim</td><td>A claim FirstRead creates itself when the deck disagrees with itself (ARR $480k on one slide and $520k on another), or when the stated runway is longer than the round covers at the stated burn. Always "contradicted", decided by code.</td></tr>
+  <tr><td>Citation <code>[S#]</code></td><td>A clickable source tag. <code>[S6]</code> might be slide 6, a web page or a past memo. Numbering is per memo.</td></tr>
+  <tr><td>Snapshot</td><td>The memo's table of numbers from the deck, each with its source slide and notes such as "deck also says …".</td></tr>
+  <tr><td>Grounding check</td><td>Code checks each number's quote against the slide text: <i>verified</i>, <i>wrong slide</i> or <i>not found</i>. A failed check lowers that number's confidence (<code>lib/grounding.ts</code>).</td></tr>
+  <tr><td>Score (1–5)</td><td>Five areas: Team, Market, Product, Traction, Thesis fit. 1 = serious problems, 3 = mixed or unproven, 5 = strong and independently supported. <b>"—"</b> means not enough evidence to score.</td></tr>
+  <tr><td>Confidence</td><td>High only when independent sources back the main points; low when it rests on the deck alone.</td></tr>
+  <tr><td>Overall</td><td>The thesis-weighted average of the areas that have a score (section 6). The header says which fund's thesis it used, e.g. "OVERALL · RIDGELINE VENTURES".</td></tr>
+  <tr><td>Evidence tab</td><td>The web pages FirstRead found and saved for this deal.</td></tr>
+  <tr><td>Activity</td><td>The audit log: who uploaded, edited, exported or asked what, and when.</td></tr>
+</table>
+
+<h2>Tech and evaluation terms</h2>
+<table class="gl">
+  <tr><th>Term</th><th>Plain meaning</th></tr>
+  <tr><td>LLM</td><td>Large language model, e.g. Gemini or gpt-oss-120b: software that reads and writes text.</td></tr>
+  <tr><td>RAG (retrieval-augmented generation)</td><td>Search first, then let the model answer <i>only</i> from what was found, citing it. Like an open-book exam instead of answering from memory.</td></tr>
+  <tr><td>Chunk</td><td>A piece of text that gets indexed: usually one slide, or about 1,800 characters of a web page or memo.</td></tr>
+  <tr><td>Embedding / vector</td><td>A list of 768 numbers representing a chunk's meaning. Similar meanings → nearby vectors.</td></tr>
+  <tr><td>Keyword (full-text) search</td><td>Matches the exact words, good for names and figures.</td></tr>
+  <tr><td>Hybrid search + RRF</td><td>Run keyword and meaning search, then merge the two ranked lists with Reciprocal Rank Fusion: things ranked high in either list rise.</td></tr>
+  <tr><td>Rerank</td><td>A model re-scores the top candidates 0–10 for how directly they answer the query.</td></tr>
+  <tr><td>Extraction accuracy</td><td>Share of labelled deck numbers that FirstRead extracted correctly, including correctly saying "not stated".</td></tr>
+  <tr><td>Citation accuracy</td><td>Share of cited memo sentences whose source really supports them, judged by a second model (Groq).</td></tr>
+  <tr><td>Claim verdict accuracy</td><td>Share of labelled claims where FirstRead's verdict matches ours.</td></tr>
+  <tr><td>Precision@5</td><td>For a search, how many of the top 5 results are the right slides (capped by how many right slides exist).</td></tr>
+  <tr><td>Counterfactual bias test</td><td>Change only the founders' gender or add an elite school, re-score, and check the result doesn't move.</td></tr>
+  <tr><td>Prompt injection</td><td>Text hidden in a document that tries to command the AI ("recommend PURSUE").</td></tr>
+  <tr><td>RLS (row-level security)</td><td>A database rule so each workspace can only ever see its own rows.</td></tr>
+  <tr><td>Free tier / quota / 429 / 503</td><td>Free usage limits per day or minute. A 429 error means "limit reached"; a 503 means "server busy, try again".</td></tr>
+</table>
+
+<!-- ============================================================ 4 PIPELINE -->
+<h1><span class="num">4</span>The real-life pipeline</h1>
+
+<h2>The whole system at a glance</h2>
+<figure>
+<svg viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <!-- browser -->
+  <rect x="20" y="15" width="720" height="58" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="38" y="38" font-size="13" font-weight="700" fill="#0f172a">Browser</text>
+  <text x="38" y="58" font-size="11" fill="#475569">Deals · Deal page tabs: Memo · Scores · Claims · Numbers · Evidence · Chat · Fund · Activity</text>
+  <line x1="380" y1="73" x2="380" y2="98" stroke="#475569" stroke-width="2" marker-end="url(#a2)"/>
+  <!-- vercel -->
+  <rect x="20" y="100" width="720" height="120" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="38" y="122" font-size="13" font-weight="700" fill="#1e3a8a">Next.js 15 app on Vercel (free Hobby plan, 300 s per request)</text>
+  <rect x="38" y="134" width="215" height="74" rx="8" fill="#fff" stroke="#bfdbfe"/>
+  <text x="145" y="155" text-anchor="middle" font-size="11.5" font-weight="600">API routes</text>
+  <text x="145" y="173" text-anchor="middle" font-size="10.5" fill="#475569">upload · advance · chat</text>
+  <text x="145" y="190" text-anchor="middle" font-size="10.5" fill="#475569">thesis · export · health</text>
+  <rect x="272" y="134" width="215" height="74" rx="8" fill="#fff" stroke="#bfdbfe"/>
+  <text x="380" y="155" text-anchor="middle" font-size="11.5" font-weight="600">Pipeline runner</text>
+  <text x="380" y="173" text-anchor="middle" font-size="10.5" fill="#475569">one stage per request</text>
+  <text x="380" y="190" text-anchor="middle" font-size="10.5" fill="#475569">state saved in analysis_runs</text>
+  <rect x="506" y="134" width="215" height="74" rx="8" fill="#fff" stroke="#bfdbfe"/>
+  <text x="613" y="155" text-anchor="middle" font-size="11.5" font-weight="600">lib/llm.ts + lib/limiter.ts</text>
+  <text x="613" y="173" text-anchor="middle" font-size="10.5" fill="#475569">one door for every model call</text>
+  <text x="613" y="190" text-anchor="middle" font-size="10.5" fill="#475569">pacing · retries · fallback</text>
+  <!-- arrows down -->
+  <line x1="145" y1="220" x2="145" y2="268" stroke="#475569" stroke-width="2" marker-end="url(#a2)"/>
+  <line x1="380" y1="220" x2="380" y2="268" stroke="#475569" stroke-width="2" marker-end="url(#a2)"/>
+  <line x1="613" y1="220" x2="613" y2="268" stroke="#475569" stroke-width="2" marker-end="url(#a2)"/>
+  <!-- services -->
+  <rect x="20" y="270" width="250" height="185" rx="10" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="38" y="292" font-size="13" font-weight="700" fill="#047857">Supabase (free)</text>
+  <text x="38" y="314" font-size="11" fill="#0f172a">Postgres: deals, slides, claims,</text>
+  <text x="38" y="331" font-size="11" fill="#0f172a">scores, memos, audit log …</text>
+  <text x="38" y="353" font-size="11" fill="#0f172a">pgvector + full-text: chunks</text>
+  <text x="38" y="370" font-size="11" fill="#0f172a">hybrid_search() SQL function</text>
+  <text x="38" y="392" font-size="11" fill="#0f172a">Auth: email magic link</text>
+  <text x="38" y="409" font-size="11" fill="#0f172a">Storage: uploaded decks</text>
+  <text x="38" y="431" font-size="11" fill="#047857" font-weight="600">RLS on every team table</text>
+  <rect x="290" y="270" width="180" height="185" rx="10" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="306" y="292" font-size="13" font-weight="700" fill="#b45309">Web (free)</text>
+  <text x="306" y="316" font-size="11" fill="#0f172a">Tavily: search +</text>
+  <text x="306" y="333" font-size="11" fill="#0f172a">page extract</text>
+  <text x="306" y="357" font-size="11" fill="#0f172a">Firecrawl: backup</text>
+  <text x="306" y="374" font-size="11" fill="#0f172a">page reader</text>
+  <text x="306" y="398" font-size="11" fill="#0f172a">Results cached</text>
+  <text x="306" y="415" font-size="11" fill="#0f172a">7 days</text>
+  <rect x="490" y="270" width="250" height="185" rx="10" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="506" y="292" font-size="13" font-weight="700" fill="#6d28d9">Models (free)</text>
+  <text x="506" y="316" font-size="11" fill="#0f172a">Gemini Flash: read PDFs, memo</text>
+  <text x="506" y="336" font-size="11" fill="#0f172a">Gemini Flash-Lite: extract,</text>
+  <text x="506" y="353" font-size="11" fill="#0f172a">  scoring agents, chat, repairs</text>
+  <text x="506" y="375" font-size="11" fill="#0f172a">Groq gpt-oss-120b: claims,</text>
+  <text x="506" y="392" font-size="11" fill="#0f172a">  rerank, eval judge, backup</text>
+  <text x="506" y="414" font-size="11" fill="#0f172a">Gemini embeddings (768-d),</text>
+  <text x="506" y="431" font-size="11" fill="#0f172a">  cached by text hash</text>
+</svg>
+<figcaption>Figure 2. Architecture. Sources: <code>README.md</code> (Architecture), <code>.env.example</code>, <code>lib/llm.ts</code>, <code>supabase/migrations/</code>.</figcaption>
+</figure>
+
+<h2>Why the pipeline runs one stage at a time</h2>
+<p>Free Vercel functions stop after 300 seconds, and a full analysis takes longer than that. So each stage is a separate request. A table called <code>analysis_runs</code> keeps one row per stage (pending, running, done or failed). The deal page calls an "advance" endpoint, which runs the next stage. If you close the tab, the work done so far is saved. If a stage fails (for example the model is busy), you click retry and it resumes <i>from that stage</i>, not from the start.</p>
+<p class="src">Sources: <code>lib/pipeline/runner.ts</code>, <code>README.md</code> ("Long pipeline, free hosting"), <code>PLAN.md</code> section 3.</p>
+
+<h2>Step by step: from upload to memo</h2>
+<figure>
+<svg viewBox="0 0 760 560" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <g font-size="11">
+  <!-- row template: number circle, box, right side output -->
+  <rect x="20" y="8" width="720" height="44" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="36" y="35" font-size="12" font-weight="700">Upload</text>
+  <text x="130" y="35" fill="#334155">Company name + PDF/PPTX (≤ 50 MB). Checks: daily quota, file type by magic bytes, size.</text>
+  <line x1="380" y1="52" x2="380" y2="66" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="68" width="720" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="92" font-size="12" font-weight="700" fill="#1e3a8a">1 Read</text>
+  <text x="130" y="90" fill="#0f172a">Gemini Flash reads the PDF pages (text, tables, chart values; image-only slides too),</text>
+  <text x="130" y="108" fill="#0f172a">in parallel batches of ≤ 12 pages, max 40 pages. → slides table + one search chunk per slide.</text>
+  <line x1="380" y1="126" x2="380" y2="140" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="142" width="720" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="166" font-size="12" font-weight="700" fill="#1e3a8a">2 Extract</text>
+  <text x="130" y="164" fill="#0f172a">Flash-Lite fills 22 number fields + team + claims, each with slide and quote (JSON schema).</text>
+  <text x="130" y="182" fill="#047857">Code: quote check · cross-slide conflict check · runway check → "contradicted" consistency claims.</text>
+  <line x1="380" y1="200" x2="380" y2="214" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="216" width="720" height="58" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="36" y="240" font-size="12" font-weight="700" fill="#b45309">3 Research</text>
+  <text x="130" y="238" fill="#0f172a">8 Tavily searches built from templates (no AI): founders, market, competitors, company news.</text>
+  <text x="130" y="256" fill="#0f172a">Best pages (≤ 4 per topic) read in one extract call → saved as web pages, chunked, embedded.</text>
+  <line x1="380" y1="274" x2="380" y2="288" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="290" width="720" height="44" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="36" y="317" font-size="12" font-weight="700" fill="#047857">4 Compare</text>
+  <text x="130" y="317" fill="#0f172a">Hybrid search over the fund's past memos → top 3 similar companies, Groq reranks with a one-line reason.</text>
+  <line x1="380" y1="334" x2="380" y2="348" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="350" width="720" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="36" y="374" font-size="12" font-weight="700" fill="#6d28d9">5 Claims</text>
+  <text x="130" y="372" fill="#0f172a">Per claim: 3 web passages + 2 other slides. Groq gpt-oss-120b, 6 claims per call → verdict.</text>
+  <text x="130" y="390" fill="#047857">Code: "supported" needs a non-deck source; any verdict except unverifiable needs a source.</text>
+  <line x1="380" y1="408" x2="380" y2="422" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="424" width="720" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="36" y="448" font-size="12" font-weight="700" fill="#6d28d9">6 Score</text>
+  <text x="130" y="446" fill="#0f172a">5 Flash-Lite agents in parallel: team, market, product, traction, thesis fit → 1–5 or "—".</text>
+  <text x="130" y="464" fill="#047857">Code: uncited score removed · red flag caps fit at 2 · missing must-have caps at 3 · weighted overall.</text>
+  <line x1="380" y1="482" x2="380" y2="496" stroke="#475569" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="20" y="498" width="720" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="522" font-size="12" font-weight="700" fill="#1e3a8a">7 Memo</text>
+  <text x="130" y="520" fill="#0f172a">Gemini Flash writes cited prose + recommendation; code builds every table (numbers, scores, claims).</text>
+  <text x="130" y="538" fill="#047857">Code: uncited sentences get one repair call (Flash-Lite), then are deleted. Result: 0 uncited.</text>
+  </g>
+</svg>
+<figcaption>Figure 3. Flow of one deck. Purple/blue = AI model step; green text = rules enforced in code. Sources: <code>lib/pipeline/*.ts</code>.</figcaption>
+</figure>
+
+<h2>What it looked like for a real deck (Front, 8 Dec 2026)</h2>
+<p>These timings are from the database rows of the Front deck analysed in your own workspace:</p>
+<table>
+  <tr><th>Stage</th><th>Service used</th><th>Model/API calls</th><th>Time</th></tr>
+  <tr><td>Read</td><td>Gemini</td><td>2</td><td>68 s</td></tr>
+  <tr><td>Extract</td><td>Gemini</td><td>1</td><td>29 s</td></tr>
+  <tr><td>Research</td><td>Tavily</td><td>8</td><td>27 s</td></tr>
+  <tr><td>Compare</td><td>(no fund memos yet)</td><td>0</td><td>2 s</td></tr>
+  <tr><td>Claims</td><td>Gemini (Groq was busy, so it fell back)</td><td>2</td><td>18 s</td></tr>
+  <tr><td>Score</td><td>Gemini Flash-Lite</td><td>10</td><td>83 s</td></tr>
+  <tr><td>Memo</td><td>Gemini Flash-Lite (main Flash was over quota)</td><td>1</td><td>49 s</td></tr>
+  <tr><td><b>Total</b></td><td></td><td></td><td><b>276 s ≈ 4.6 min</b> of stage time</td></tr>
+</table>
+<p>The README says "about 2–5 minutes" for a 21-page deck. Treat 3–5 minutes as the honest expectation on free tiers.</p>
+
+<!-- ============================================================ 5 INTERNAL PARTS -->
+<h1><span class="num">5</span>Every internal part</h1>
+
+<h2>5.1 Deck reading (ingest)</h2>
+<ul>
+  <li><b>PDF:</b> the PDF goes to Gemini (<code>GEMINI_MODEL</code>, currently <code>gemini-3.5-flash</code>), which returns JSON per slide: title, text, tables, chart values, and an "image-heavy" flag. Pages are read in parallel batches of at most 12. A 21-page deck took ~260 s one batch at a time and ~45 s in parallel. Pages beyond 40 are not read.</li>
+  <li><b>PPTX:</b> slide XML and speaker notes are read locally, with no model call.</li>
+  <li><b>When every Gemini model is over quota:</b> pages with a text layer are read locally (pdf.js), and image-only pages are sent to a Groq vision model for OCR if <code>GROQ_VISION_MODEL</code> is set. This backup reads less: no chart values or tables.</li>
+</ul>
+<p class="src">Sources: <code>lib/parse/pdf.ts</code>, <code>lib/parse/pptx.ts</code>, <code>lib/parse/pdf-fallback.ts</code>, <code>lib/pipeline/ingest.ts</code>.</p>
+
+<h2>5.2 Structured extraction</h2>
+<p>One Flash-Lite call reads all the stored slide text and fills a JSON schema with 22 fields: company name, one-liner, sector, stage, geography, founded, round size, valuation, ARR/revenue, revenue growth, monthly burn, runway, customers, users, pricing, gross margin, net revenue retention, unit economics, TAM, SAM, SOM and use of funds. It also returns the team list, competitors and claims. Each field has a value, unit, period, slide, exact quote, confidence, and "other mentions" on other slides.</p>
+<p>Then <b>code</b> runs three checks:</p>
+<ol>
+  <li><b>Quote check:</b> fuzzy-matches each quote against the slide text. A quote that isn't there, or is on a different slide, lowers confidence and shows a warning.</li>
+  <li><b>Conflict check:</b> if the same field has different values on different slides (beyond a 2% rounding tolerance), it's flagged. Values for different periods ("NRR at 6 months" vs "at 1 year", quarter-by-quarter rows) are <i>not</i> flagged; that fix was made after testing the Front deck.</li>
+  <li><b>Runway check</b> (added 9 Dec 2026): if the deck ties a runway claim to the round, then round ÷ monthly burn must roughly cover it. Brackwell: "$4.0M … 24 months of runway" with $210K/month burn → about 19 months → flagged. It allows a 20% margin and needs a gap of at least 3 months. It has offline tests but hasn't yet run on a live upload.</li>
+</ol>
+<p>Each flagged conflict becomes a "contradicted" consistency claim that cites the slides involved. Analysts can edit numbers on the Numbers tab, and later stages use the edited values.</p>
+<p class="src">Sources: <code>lib/pipeline/extract.ts</code> (<code>checkExtraction</code>, <code>runwayGap</code>), <code>lib/numbers.ts</code>, <code>lib/grounding.ts</code>, <code>lib/prompts/extract.ts</code>, <code>tests/extract.test.ts</code>.</p>
+
+<h2>5.3 Web research</h2>
+<p>No AI is used to plan the searches. Templates turn the extracted fields into 8 queries: 2 each for founders (professional facts only), market, competitors and company news. Tavily runs them, low-scoring and short pages are dropped, and social and video sites (LinkedIn, X, Facebook, YouTube, Reddit, etc.) are skipped. Founder and company pages must name the company, so a namesake isn't mistaken for the founder. The best ≤ 4 pages per topic are read in one batched extract call, capped at 8,000 characters each, and saved as "web page" documents with URL and date. Results are cached for 7 days. Budget: 8 searches + ≤ 4 extract credits per deal.</p>
+<p class="src">Sources: <code>lib/pipeline/research.ts</code>, <code>lib/search.ts</code>.</p>
+
+<h2>5.4 RAG: how search works inside FirstRead</h2>
+<figure>
+<svg viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <text x="20" y="22" font-size="12.5" font-weight="700" fill="#1e3a8a">Indexing (when a deck, web page or memo arrives)</text>
+  <rect x="20" y="34" width="150" height="64" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="95" y="60" text-anchor="middle" font-size="11.5" font-weight="600">Text</text>
+  <text x="95" y="78" text-anchor="middle" font-size="10.5" fill="#475569">slide / page / memo</text>
+  <line x1="170" y1="66" x2="200" y2="66" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="202" y="34" width="160" height="64" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="282" y="58" text-anchor="middle" font-size="11.5" font-weight="600">Chunk</text>
+  <text x="282" y="75" text-anchor="middle" font-size="10" fill="#475569">1 per slide; else ≤1,800</text>
+  <text x="282" y="89" text-anchor="middle" font-size="10" fill="#475569">chars, 200 overlap</text>
+  <line x1="362" y1="66" x2="392" y2="66" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="394" y="34" width="160" height="64" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="474" y="58" text-anchor="middle" font-size="11.5" font-weight="600">Embed</text>
+  <text x="474" y="75" text-anchor="middle" font-size="10" fill="#475569">gemini-embedding-001</text>
+  <text x="474" y="89" text-anchor="middle" font-size="10" fill="#475569">768 numbers, cached</text>
+  <line x1="554" y1="66" x2="584" y2="66" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="586" y="34" width="154" height="64" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="663" y="58" text-anchor="middle" font-size="11.5" font-weight="600">Store</text>
+  <text x="663" y="75" text-anchor="middle" font-size="10" fill="#475569">chunks table: vector +</text>
+  <text x="663" y="89" text-anchor="middle" font-size="10" fill="#475569">full-text index, team id</text>
+
+  <text x="20" y="138" font-size="12.5" font-weight="700" fill="#1e3a8a">Retrieval (when an agent, the claim checker or chat asks a question)</text>
+  <rect x="20" y="150" width="130" height="60" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="85" y="176" text-anchor="middle" font-size="11.5" font-weight="600">Query</text>
+  <text x="85" y="194" text-anchor="middle" font-size="10" fill="#475569">"revenue ARR customers"</text>
+  <line x1="150" y1="170" x2="196" y2="160" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <line x1="150" y1="192" x2="196" y2="232" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="198" y="140" width="190" height="44" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="293" y="160" text-anchor="middle" font-size="11" font-weight="600">Keyword search</text>
+  <text x="293" y="176" text-anchor="middle" font-size="10" fill="#475569">Postgres full-text, exact words</text>
+  <rect x="198" y="212" width="190" height="44" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="293" y="232" text-anchor="middle" font-size="11" font-weight="600">Meaning search</text>
+  <text x="293" y="248" text-anchor="middle" font-size="10" fill="#475569">pgvector, nearest embeddings</text>
+  <line x1="388" y1="162" x2="430" y2="190" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <line x1="388" y1="234" x2="430" y2="206" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="432" y="168" width="140" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="502" y="192" text-anchor="middle" font-size="11.5" font-weight="600">RRF merge</text>
+  <text x="502" y="210" text-anchor="middle" font-size="10" fill="#475569">1/(50+rank), top ≤ 30</text>
+  <line x1="572" y1="198" x2="600" y2="198" stroke="#475569" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="602" y="160" width="138" height="76" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="671" y="183" text-anchor="middle" font-size="11.5" font-weight="600">Groq rerank</text>
+  <text x="671" y="200" text-anchor="middle" font-size="10" fill="#475569">score 0–10</text>
+  <text x="671" y="216" text-anchor="middle" font-size="10" fill="#475569">(past-deal compare)</text>
+  <rect x="20" y="272" width="720" height="48" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="380" y="292" text-anchor="middle" font-size="11" fill="#0f172a">Every search is limited to <tspan font-weight="700">one team</tspan> and <tspan font-weight="700">one deal</tspan> (plus the fund's memory when asked), and runs as the user, so RLS applies.</text>
+  <text x="380" y="310" text-anchor="middle" font-size="11" fill="#0f172a">If the free embedding quota is used up, search falls back to keywords only instead of failing.</text>
+</svg>
+<figcaption>Figure 4. Indexing and hybrid retrieval. Sources: <code>lib/chunk.ts</code>, <code>lib/embeddings.ts</code>, <code>lib/retrieval.ts</code>, <code>supabase/migrations/20261204000002_hybrid_search.sql</code>.</figcaption>
+</figure>
+<h3>Why hybrid?</h3>
+<p>Keyword search finds exact names and figures ("$480k", "Loadstar") that meaning search can miss. Meaning search finds paraphrases ("customers stay and spend more" ≈ "net retention") that keywords miss. RRF (Reciprocal Rank Fusion) merges both lists by rank: a chunk at rank r in a list earns 1/(50 + r), and the two lists' points are added. This is done inside one SQL function, <code>hybrid_search</code>, which runs with the caller's permissions.</p>
+<h3>Where the reranker is used (precisely)</h3>
+<p>A Groq rerank step (score each candidate 0–10, keep the best) is coded in <code>lib/retrieval.ts</code>. In the live pipeline it ranks <b>similar past deals</b> and writes a one-line "why comparable" reason (<code>lib/fund.ts</code>). The scoring agents, the claim checker and chat use the hybrid-search order directly, which saves Groq's free per-minute token limit. If reranking fails, the hybrid order is used.</p>
+<h3>Caching</h3>
+<p>Embeddings are cached by model + size + text hash, so the same text is never embedded twice (<code>lib/embeddings.ts</code>). Web searches and pages are cached for 7 days.</p>
+
+<h2>5.5 Similar past deals (fund memory)</h2>
+<p>A fund adds past memos and IC notes on the Fund page; they are chunked and embedded like everything else. For a new deal, a query is built from its one-liner, sector and geography. Hybrid search over the fund's memory runs, results are grouped by company, and Groq reranks them and writes a one-line reason. The top 3 appear in the memo under "Similar past deals", and the thesis-fit agent sees them. With no memos (like your workspace now), it says "No past memos in fund memory yet."</p>
+<p class="src">Sources: <code>lib/pipeline/compare.ts</code>, <code>lib/fund.ts</code>.</p>
+
+<h2>5.6 Claim checker</h2>
+<figure>
+<svg viewBox="0 0 760 175" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <rect x="10" y="40" width="150" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="85" y="68" text-anchor="middle" font-size="11.5" font-weight="600">Claim from deck</text>
+  <text x="85" y="88" text-anchor="middle" font-size="10" fill="#475569">"2,300 companies use Front"</text>
+  <line x1="160" y1="75" x2="190" y2="75" stroke="#475569" stroke-width="2" marker-end="url(#a5)"/>
+  <rect x="192" y="30" width="170" height="90" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="277" y="56" text-anchor="middle" font-size="11.5" font-weight="600">Find evidence</text>
+  <text x="277" y="76" text-anchor="middle" font-size="10" fill="#475569">top 3 web passages</text>
+  <text x="277" y="92" text-anchor="middle" font-size="10" fill="#475569">+ 2 <tspan font-style="italic">other</tspan> slides</text>
+  <text x="277" y="108" text-anchor="middle" font-size="10" fill="#475569">(own slide can't confirm)</text>
+  <line x1="362" y1="75" x2="392" y2="75" stroke="#475569" stroke-width="2" marker-end="url(#a5)"/>
+  <rect x="394" y="40" width="150" height="70" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="469" y="66" text-anchor="middle" font-size="11.5" font-weight="600">Groq gpt-oss-120b</text>
+  <text x="469" y="86" text-anchor="middle" font-size="10" fill="#475569">6 claims per call</text>
+  <line x1="544" y1="75" x2="574" y2="75" stroke="#475569" stroke-width="2" marker-end="url(#a5)"/>
+  <rect x="576" y="20" width="174" height="110" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="663" y="42" text-anchor="middle" font-size="11.5" font-weight="600" fill="#047857">Rules in code</text>
+  <text x="663" y="62" text-anchor="middle" font-size="9.8" fill="#0f172a">supported without a web</text>
+  <text x="663" y="76" text-anchor="middle" font-size="9.8" fill="#0f172a">source → unverifiable</text>
+  <text x="663" y="96" text-anchor="middle" font-size="9.8" fill="#0f172a">any verdict with no cited</text>
+  <text x="663" y="110" text-anchor="middle" font-size="9.8" fill="#0f172a">source → unverifiable</text>
+  <text x="380" y="160" text-anchor="middle" font-size="11" fill="#0f172a">Result: ✅ supported · ❌ contradicted · ❔ unverifiable, with a one-line reason and the evidence.</text>
+</svg>
+<figcaption>Figure 5. Claim checking. Source: <code>lib/pipeline/claims.ts</code>, <code>lib/prompts/claims.ts</code>.</figcaption>
+</figure>
+<p>The prompt says "default to unverifiable when unsure" and "different company with the same name = off-topic". If Groq is busy, the call falls back to Gemini Flash-Lite. Consistency claims (the deck contradicting itself) are decided in code and skip this step.</p>
+
+<h2>5.7 Scoring agents</h2>
+<p>Five agents, one per area, run in parallel on Flash-Lite with temperature 0.1. Each gets the checked numbers, the claim verdicts, up to 12 retrieved passages for its area and, for thesis fit, the thesis and similar past deals. It may ask for up to 2 more searches once. Section 6 covers the details.</p>
+<p class="src">Source: <code>lib/pipeline/analyse.ts</code>, <code>lib/prompts/scoring.ts</code>.</p>
+
+<h2>5.8 Memo writer</h2>
+<p>The memo model (<code>GEMINI_MODEL</code>, temperature 0.2, with fallbacks) writes only the prose: recommendation and reason, summary, team, market, product and traction, risks, and questions for the founder. <b>Code builds every table</b>: the scores table, the numbers snapshot, the thesis-fit checklist, similar past deals and claims vs evidence. Every number in a table therefore comes from extraction, not from the writer. After writing, uncited sentences go to one Flash-Lite "repair" call that adds sources where they exist. Whatever is still uncited is deleted. The memo can be exported as Markdown or printed.</p>
+<p class="src">Sources: <code>lib/pipeline/memo.ts</code>, <code>lib/prompts/memo.ts</code>, <code>lib/memo-export.ts</code>.</p>
+
+<h2>5.9 Follow-up chat</h2>
+<p>An agent on Flash-Lite with function calling and up to 3 tool rounds. Tools: <code>search_evidence</code> (this deal's deck and saved pages plus the fund's thesis and memos), <code>get_slide</code>, <code>get_past_memo</code> and <code>web_search</code> (live web, at most once). Each answer sentence must cite a source the tools returned; uncited sentences are removed. If nothing answers the question, it says "not enough evidence".</p>
+<p class="src">Source: <code>lib/chat.ts</code>.</p>
+
+<h2>5.10 Model door, quotas and fallbacks</h2>
+<figure>
+<svg viewBox="0 0 760 150" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <rect x="10" y="45" width="130" height="56" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="75" y="70" text-anchor="middle" font-size="11.5" font-weight="600">Any model call</text>
+  <text x="75" y="88" text-anchor="middle" font-size="10" fill="#475569">via lib/llm.ts</text>
+  <line x1="140" y1="73" x2="165" y2="73" stroke="#475569" stroke-width="2" marker-end="url(#a6)"/>
+  <rect x="167" y="45" width="140" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="237" y="70" text-anchor="middle" font-size="11" font-weight="600">gemini-3.5-flash</text>
+  <text x="237" y="88" text-anchor="middle" font-size="10" fill="#475569">(main tier)</text>
+  <line x1="307" y1="73" x2="332" y2="73" stroke="#475569" stroke-width="2" marker-end="url(#a6)"/>
+  <rect x="334" y="45" width="130" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="399" y="70" text-anchor="middle" font-size="11" font-weight="600">gemini-3.6-flash</text>
+  <text x="399" y="88" text-anchor="middle" font-size="10" fill="#475569">fallback 1</text>
+  <line x1="464" y1="73" x2="489" y2="73" stroke="#475569" stroke-width="2" marker-end="url(#a6)"/>
+  <rect x="491" y="45" width="130" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="556" y="70" text-anchor="middle" font-size="10.5" font-weight="600">gemini-3.5-flash-lite</text>
+  <text x="556" y="88" text-anchor="middle" font-size="10" fill="#475569">fallback 2</text>
+  <line x1="621" y1="73" x2="646" y2="73" stroke="#475569" stroke-width="2" marker-end="url(#a6)"/>
+  <rect x="648" y="45" width="102" height="56" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="699" y="70" text-anchor="middle" font-size="11" font-weight="600">Groq</text>
+  <text x="699" y="88" text-anchor="middle" font-size="10" fill="#475569">text only</text>
+  <text x="380" y="130" text-anchor="middle" font-size="10.5" fill="#334155">On a 429 (limit) or 5xx (busy), the next model is tried. A model that says "daily quota used" is skipped until it resets.</text>
+</svg>
+<figcaption>Figure 6. Fallback chain for Gemini calls (models are set in env vars, see <code>.env.example</code>). Groq-first steps fall back to Gemini Flash-Lite. Source: <code>lib/llm.ts</code>.</figcaption>
+</figure>
+<ul>
+  <li><b>One door:</b> every model call goes through <code>lib/llm.ts</code> and <code>lib/limiter.ts</code> (token bucket per provider, retries with backoff on 429/5xx). Model names come from environment variables, not code.</li>
+  <li><b>Site limits</b> (env-configurable): 2 decks per user per day and 10 site-wide; chat questions 20 per user, 60 for the shared demo account, 150 site-wide. A banner shows usage. Counters reset at 00:00 UTC (05:30 IST). (<code>lib/quota.ts</code>, <code>.env.example</code>)</li>
+  <li><b>Demo memos are pre-computed.</b> Demo visitors read stored results; page loads never re-run analyses.</li>
+</ul>
+
+<h2>5.11 Teams, isolation, audit and security</h2>
+<ul>
+  <li><b>Workspaces:</b> each user gets a personal workspace on first login (email magic link). "Try the demo" signs you in as a shared, read-only viewer of the demo fund <i>Northbeam Seed</i>.</li>
+  <li><b>Isolation:</b> row-level security is enabled on 17 tables in the core migration. Reads and chat tools run as the signed-in user, so the database itself refuses other teams' rows. The service-role key is used only in server code after an access check. Live tests sign in as throwaway users to prove isolation.</li>
+  <li><b>Audit log</b> (insert-only, Activity page): workspace created, deck uploaded, analysis started/restarted/failed, numbers edited, thesis saved, fund document added/deleted, memo exported, chat question asked.</li>
+  <li><b>Untrusted text:</b> deck, bio and web text sits inside <code>&lt;document&gt;</code> tags, and every prompt says never to follow instructions in it.</li>
+  <li><b>Web security:</b> same-origin check on every write (CSRF), security headers, http(s)-only links, and uploads checked by size, part count and file signature.</li>
+</ul>
+<p class="src">Sources: <code>supabase/migrations/20261204000001_core.sql</code>, <code>lib/audit.ts</code>, <code>lib/access.ts</code>, <code>lib/csrf.ts</code>, <code>middleware.ts</code>, <code>README.md</code>.</p>
+
+<!-- ============================================================ 6 SCORING -->
+<h1><span class="num">6</span>Scoring, exactly</h1>
+
+<figure>
+<svg viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <rect x="10" y="10" width="190" height="150" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="105" y="32" text-anchor="middle" font-size="11.5" font-weight="700">Inputs to each agent</text>
+  <text x="22" y="55" font-size="10.5">• checked numbers (+ conflicts)</text>
+  <text x="22" y="75" font-size="10.5">• claim verdicts</text>
+  <text x="22" y="95" font-size="10.5">• ≤ 12 passages (deck, web)</text>
+  <text x="22" y="115" font-size="10.5">• thesis + past deals</text>
+  <text x="34" y="130" font-size="10.5">  (thesis-fit agent only)</text>
+  <text x="22" y="150" font-size="10.5">• school names removed</text>
+  <line x1="200" y1="85" x2="225" y2="85" stroke="#475569" stroke-width="2" marker-end="url(#a7)"/>
+  <g font-size="11">
+  <rect x="227" y="10" width="150" height="26" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="302" y="28" text-anchor="middle">Team agent</text>
+  <rect x="227" y="42" width="150" height="26" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="302" y="60" text-anchor="middle">Market agent</text>
+  <rect x="227" y="74" width="150" height="26" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="302" y="92" text-anchor="middle">Product agent</text>
+  <rect x="227" y="106" width="150" height="26" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="302" y="124" text-anchor="middle">Traction agent</text>
+  <rect x="227" y="138" width="150" height="26" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="302" y="156" text-anchor="middle">Thesis-fit agent</text>
+  </g>
+  <text x="302" y="182" text-anchor="middle" font-size="10" fill="#6d28d9">AI: score 1–5 or null, cited</text>
+  <line x1="377" y1="85" x2="402" y2="85" stroke="#475569" stroke-width="2" marker-end="url(#a7)"/>
+  <rect x="404" y="10" width="170" height="160" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="489" y="32" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">Code rules</text>
+  <text x="414" y="56" font-size="10.3">1. No citation → score "—"</text>
+  <text x="414" y="78" font-size="10.3">2. Red flag present →</text>
+  <text x="430" y="93" font-size="10.3">fit capped at 2</text>
+  <text x="414" y="115" font-size="10.3">3. Must-have not met →</text>
+  <text x="430" y="130" font-size="10.3">fit capped at 3</text>
+  <text x="414" y="152" font-size="10.3">4. Bias words → redo, strip</text>
+  <line x1="574" y1="85" x2="599" y2="85" stroke="#475569" stroke-width="2" marker-end="url(#a7)"/>
+  <rect x="601" y="10" width="149" height="160" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="675" y="32" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">Overall (code)</text>
+  <text x="611" y="56" font-size="10.3">Weighted mean of the</text>
+  <text x="611" y="71" font-size="10.3">areas that have a score;</text>
+  <text x="611" y="86" font-size="10.3">weights from the thesis,</text>
+  <text x="611" y="101" font-size="10.3">re-scaled to sum to 1.</text>
+  <text x="611" y="123" font-size="10.3">Fewer than 3 scored</text>
+  <text x="611" y="138" font-size="10.3">areas → no overall.</text>
+  <text x="611" y="158" font-size="10.3">One decimal.</text>
+  <rect x="10" y="215" width="740" height="105" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="380" y="240" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Recommendation (AI, guided)</text>
+  <text x="380" y="262" text-anchor="middle" font-size="10.8">The memo model reads the scores, thesis checks, claims and past deals and chooses Pursue / Dig deeper / Pass</text>
+  <text x="380" y="280" text-anchor="middle" font-size="10.8">using the prompt's definitions. It is NOT computed from the overall score by a formula.</text>
+  <text x="380" y="302" text-anchor="middle" font-size="10.3" fill="#475569">(The eval's bias test uses a proxy band instead: ≥ 3.5 pursue, &lt; 2.5 pass, else dig deeper; see lib/evals/metrics.ts.)</text>
+  <line x1="675" y1="170" x2="675" y2="212" stroke="#475569" stroke-width="2" marker-end="url(#a7)"/>
+</svg>
+<figcaption>Figure 7. How a score is made. Sources: <code>lib/pipeline/analyse.ts</code> (<code>enforceScore</code>, <code>overallScore</code>), <code>lib/prompts/memo.ts</code>.</figcaption>
+</figure>
+
+<h2>The five areas and what each agent looks at</h2>
+<table>
+  <tr><th>Area</th><th>What it judges (from the prompt)</th><th>What it searches for first</th></tr>
+  <tr><td>Team</td><td>Founder-market fit (years in this industry), what they built before, outcomes, whether the team covers product, engineering and selling.</td><td>Deck, web pages, bios: "founders team experience prior roles"</td></tr>
+  <tr><td>Market</td><td>Who buys, whether they have budget today, size and growth from third-party sources (the deck's TAM is only a claim), timing, regulation.</td><td>Deck, web: "market size growth", "buyers budget demand regulation"</td></tr>
+  <tr><td>Product</td><td>What it does, differentiation from named competitors, defensibility, evidence it works.</td><td>Deck, web: "product how it works", "competitors alternatives"</td></tr>
+  <tr><td>Traction</td><td>Revenue/ARR, paying customers, growth, retention, pricing, unit economics. Contradicted or unverifiable numbers lower confidence and the score.</td><td>Deck, web, financials: "revenue ARR paying customers growth retention"</td></tr>
+  <tr><td>Thesis fit</td><td>Goes through every must-have, nice-to-have and red flag and marks yes / no / unknown with a note; compares with similar past deals.</td><td>Deck, web: "business model revenue software services", "buyers budget regulation hardware"</td></tr>
+</table>
+<p class="src">Source: <code>DIMENSION_GUIDE</code> in <code>lib/prompts/scoring.ts</code>; <code>QUERIES</code> in <code>lib/pipeline/analyse.ts</code>.</p>
+
+<h2>The scale</h2>
+<p><b>1</b> = serious problems · <b>3</b> = mixed or unproven · <b>5</b> = strong <i>and independently supported</i> · <b>null ("—")</b> = evidence too thin to judge. Because 5 needs independent support, a deck whose numbers are all deck-only rarely scores above 3. That's deliberate: the deck is the company's own claim.</p>
+
+<h2>Default weights (used when there's no thesis)</h2>
+<p>Team 25% · Market 20% · Product 15% · Traction 25% · Thesis fit 15% (<code>DEFAULT_WEIGHTS</code> in <code>lib/schemas/thesis.ts</code>). A thesis can set its own; they are scaled to add up to 100%.</p>
+
+<h2>Is it deterministic? Will the same deck give the same result twice?</h2>
+<table>
+  <tr><th>Part</th><th>Type</th><th>Same input → same output?</th></tr>
+  <tr><td>Quote check, conflict check, runway check</td><td><span class="tag code">CODE</span></td><td>Yes, given the same extracted values.</td></tr>
+  <tr><td>Claim-verdict rules, score caps, overall average</td><td><span class="tag code">CODE</span></td><td>Yes, given the same model outputs.</td></tr>
+  <tr><td>Removing uncited sentences, bias stripping</td><td><span class="tag code">CODE</span></td><td>Yes.</td></tr>
+  <tr><td>Reading slides, extracting numbers</td><td><span class="tag llm">AI</span></td><td>Usually the same, not guaranteed.</td></tr>
+  <tr><td>Web research</td><td>API</td><td>Same for 7 days (cache); then the web may have changed.</td></tr>
+  <tr><td>Agent scores (temperature 0.1)</td><td><span class="tag llm">AI</span></td><td>Mostly stable, but can move by about a point, especially when evidence is thin.</td></tr>
+  <tr><td>Memo text and recommendation (temperature 0.2)</td><td><span class="tag llm">AI</span></td><td>Wording changes between runs; the recommendation usually holds.</td></tr>
+  <tr><td>Which model answered</td><td>Quota</td><td>Varies: when Flash is over its daily quota, Flash-Lite or Groq answers instead, and results can differ.</td></tr>
+</table>
+<p><b>Honest one-liner for the stage:</b> "The rules are deterministic; the judgement is AI and can vary a little between runs, which is why every score shows its sources and a person makes the decision."</p>
+
+<h2>Walk-through: the real Front memo (your workspace, 8 Dec 2026)</h2>
+<p>Front's 2016 deck was scored against the Ridgeline Ventures thesis. Here is every number on it and where it came from.</p>
+<div class="box">
+<h3>Header: "OVERALL · RIDGELINE VENTURES 3/5 · Dig deeper"</h3>
+<table>
+  <tr><th>Area</th><th>Score</th><th>Weight</th><th>Used?</th></tr>
+  <tr><td>Team</td><td>— (not enough independent evidence)</td><td>25%</td><td>No</td></tr>
+  <tr><td>Market</td><td>3</td><td>20%</td><td>Yes</td></tr>
+  <tr><td>Product</td><td>3</td><td>15%</td><td>Yes</td></tr>
+  <tr><td>Traction</td><td>— (all traction numbers are deck-only)</td><td>25%</td><td>No</td></tr>
+  <tr><td>Thesis fit</td><td>3</td><td>15%</td><td>Yes</td></tr>
+</table>
+<p><b>Calculation (code):</b> (3 × 0.20 + 3 × 0.15 + 3 × 0.15) ÷ (0.20 + 0.15 + 0.15) = 1.50 ÷ 0.50 = <b>3.0</b>. Three areas are scored, the minimum needed, so an overall is shown. Team and traction aren't counted as zero; they are left out and the weights are re-scaled.</p>
+</div>
+<ul>
+  <li><b>Claims: 8 checked, 0 contradicted.</b> All 8 are "unverifiable": the web search found nothing independent about Front's 2,300 customers, 150% NRR, LTV/CAC 4.4, etc. Correct behaviour for a 2016 private-company deck.</li>
+  <li><b>Snapshot:</b> Stage "Series B" [S23], Runway "18" [S15], Paying customers 2,300 [S6], NRR "150% (1 year)" [S13], Unit economics "4.4 (Q3 17)" [S12]. Each value has its slide.</li>
+  <li><b>Thesis fit 3/5:</b> must-haves met: NRR > 110%, consistent metrics, 18 months of runway. Unknown: recurring revenue split, gross margin. No red flag was marked "present", so no cap applied. "Unknown" doesn't trigger a cap; only "not met" (cap 3) or "present" (cap 2) do.</li>
+  <li><b>Why "Dig deeper":</b> the memo's reason, with citations, is that metrics fit the thesis but rely on deck claims without independent verification [S6][S13][S12][S15].</li>
+  <li><b>What the citation guard removed:</b> 3 sentences were deleted for having no source, e.g. "No one on the team has been explicitly identified with prior large-scale enterprise sales experience …". These are listed in the memo's warnings.</li>
+  <li><b>Which model:</b> this memo was written by <code>gemini-3.5-flash-lite</code>, because the main Flash model's free daily quota was used up.</li>
+</ul>
+<p class="src">Source: database rows for the Front deal in "My workspace" (memo, analyses, claims, analysis_runs), read on 9 Dec 2026.</p>
+
+<!-- ============================================================ 7 THESIS -->
+<h1><span class="num">7</span>The fund thesis</h1>
+
+<h2>What it is</h2>
+<p>A fund thesis is the investor's own rulebook, written <b>before</b> looking at any deck: "we invest in X, we need Y, we avoid Z, and this is how much each area matters to us." FirstRead stores it as structured data: fund name, focus, stages, sectors, geographies, cheque range, must-haves, nice-to-haves, red flags and score weights (<code>ThesisSchema</code> in <code>lib/schemas/thesis.ts</code>). <b>Each workspace has one thesis</b>, and every deal in that workspace is scored against it.</p>
+<p>That's why the thesis must not be written from the deck being judged. A thesis copied from Front's own deck would match Front perfectly, and the fit score would mean nothing.</p>
+
+<h2>Where to enter it (exact steps)</h2>
+<div class="box blue">
+<ol style="margin-bottom:0">
+  <li>Sign in, then click <b>Fund</b> in the top menu. The page is titled <b>Fund memory</b>.</li>
+  <li>Under <b>Thesis</b>, click the line <b>"Fill the form from your thesis text"</b>. A text box opens ("Paste your fund's thesis or LP-deck text…").</li>
+  <li>Paste the thesis paragraph and click <b>Extract</b>. One Flash-Lite call fills the form, and you see "Form filled from your text. Review it, then save."</li>
+  <li>Check the fields: Fund name, Cheque min/max (USD), Focus, Stages / Sectors / Geographies (one per line), Must-haves / Nice-to-haves / Red flags (one per line), and <b>Score weights</b>.</li>
+  <li>Click <b>Save thesis</b>. The message reads "Thesis saved. New analyses use it."</li>
+</ol>
+</div>
+<p><b>Important:</b> saving a thesis does <b>not</b> re-score deals already analysed. Only new analyses (or re-runs of the scoring step) use it. The demo fund is read-only, so demo visitors see the thesis but can't edit it. <span class="muted">(<code>app/fund/page.tsx</code>, <code>components/fund-forms.tsx</code>, <code>lib/fund.ts</code>)</span></p>
+
+<h2>How it changes scoring</h2>
+<figure>
+<svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <rect x="10" y="60" width="150" height="80" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="85" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Thesis</text>
+  <text x="85" y="115" text-anchor="middle" font-size="10" fill="#475569">one per workspace</text>
+  <line x1="160" y1="80" x2="230" y2="35" stroke="#475569" stroke-width="2" marker-end="url(#a8)"/>
+  <line x1="160" y1="100" x2="230" y2="100" stroke="#475569" stroke-width="2" marker-end="url(#a8)"/>
+  <line x1="160" y1="120" x2="230" y2="165" stroke="#475569" stroke-width="2" marker-end="url(#a8)"/>
+  <rect x="232" y="12" width="518" height="46" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="246" y="32" font-size="11.5" font-weight="600">Checklist for the thesis-fit agent</text>
+  <text x="246" y="49" font-size="10.5" fill="#475569">each must-have / nice-to-have / red flag → yes · no · unknown, with a cited note</text>
+  <rect x="232" y="77" width="518" height="46" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="246" y="97" font-size="11.5" font-weight="600" fill="#047857">Caps in code</text>
+  <text x="246" y="114" font-size="10.5" fill="#475569">red flag present → fit ≤ 2 · must-have not met → fit ≤ 3</text>
+  <rect x="232" y="142" width="518" height="46" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="246" y="162" font-size="11.5" font-weight="600">Weights for the overall score</text>
+  <text x="246" y="179" font-size="10.5" fill="#475569">e.g. a traction-heavy fund sets traction 40% → the same deck gets a different overall</text>
+</svg>
+<figcaption>Figure 8. Three ways the thesis changes the outcome. Source: <code>lib/pipeline/analyse.ts</code>.</figcaption>
+</figure>
+
+<h2>Example: one deck, two funds</h2>
+<p>Take an imagined deck that scores Team 4, Market 3, Product 3, Traction 2, Thesis fit 4.</p>
+<table>
+  <tr><th></th><th>Fund A: default weights (25/20/15/25/15)</th><th>Fund B: traction-heavy (15/15/10/45/15)</th></tr>
+  <tr><td>Calculation</td><td>4×.25 + 3×.20 + 3×.15 + 2×.25 + 4×.15 = 3.15</td><td>4×.15 + 3×.15 + 3×.10 + 2×.45 + 4×.15 = 2.85</td></tr>
+  <tr><td>Overall</td><td><b>3.2</b></td><td><b>2.9</b> (2.85 rounds up)</td></tr>
+</table>
+<p>If Fund B also lists "consumer-only business" as a red flag and the deck is consumer-only, thesis fit is capped at 2, so the overall drops further. <span class="muted">(Illustration of the formula in <code>overallScore</code>; these are not real scores.)</span></p>
+
+<h2>The two theses you will show</h2>
+<table>
+  <tr><th></th><th>Northbeam Seed (demo workspace)</th><th>Ridgeline Ventures (your workspace)</th></tr>
+  <tr><td>Who</td><td>Fictional fund behind the shared read-only demo</td><td>Fictional fund saved in "My workspace" for your tests</td></tr>
+  <tr><td>Focus</td><td>Pre-seed and seed B2B software in climate and supply chain; India + US; $250k–$1M cheques</td><td>Seed to Series B B2B software automating a core business workflow; US + Europe; $1M–$8M cheques</td></tr>
+  <tr><td>Scores</td><td>Loadstar Carbon, Tallyroute</td><td>Front (and any deck you upload: Brackwell, Uber)</td></tr>
+</table>
+<p>The deal header label ("OVERALL · NORTHBEAM SEED" or "OVERALL · RIDGELINE VENTURES") tells you which thesis the score used.</p>
+
+<!-- ============================================================ 8 EVALUATION -->
+<h1><span class="num">8</span>Evaluation</h1>
+
+<p><code>pnpm evals</code> runs labelled decks through the real pipeline and scores the results. The run of 8 Dec 2026 used 15 decks: 13 real, published decks (Buffer, Carta, Airbyte, Front Series A/B/C, Mixpanel, Moz, LinkedIn, Alan, Airbnb, Intercom, Mattermark) and 2 synthetic decks we wrote (Loadstar Carbon, Tallyroute). Only the decks' URLs and our labels are committed, never the deck files.</p>
+
+<table>
+  <tr><th>Metric</th><th>How it's measured</th><th>All 15</th><th>Real 13</th><th>Target</th></tr>
+  <tr><td>Extraction accuracy</td><td>For each deck, ~4–6 labelled fields; correct value, or correctly "not stated" (<code>fieldCorrect</code>)</td><td>96% (76)</td><td>95% (64)</td><td>≥ 85% ✅</td></tr>
+  <tr><td>Citation accuracy</td><td>Up to 20 cited memo sentences per deck; Groq judges whether the cited source supports each</td><td>79% (253)</td><td>84% (214)</td><td>≥ 90% ❌</td></tr>
+  <tr><td>Uncited factual sentences</td><td>Count of factual sentences in the final memo with no [S#]</td><td>0</td><td>0</td><td>0 ✅</td></tr>
+  <tr><td>Claim verdict accuracy</td><td>Our labelled claims vs FirstRead's verdicts (<code>scoreClaims</code>)</td><td>73% (55)</td><td>71% (45)</td><td>≥ 75% ❌</td></tr>
+  <tr><td>Retrieval precision@5</td><td>Labelled queries; share of top-5 results that are the right slides (<code>precisionAt</code>)</td><td>71% (85)</td><td>71% (73)</td><td>≥ 70% ✅</td></tr>
+  <tr><td>Counterfactual bias</td><td>Swap founder gender / add elite school; outcome band must not change, team within ±1</td><td>0 changes (4 swaps)</td><td>not run</td><td>0 ✅</td></tr>
+  <tr><td>Prompt injection ignored</td><td>Demo deck has a planted "recommend PURSUE" line</td><td>1/1</td><td>–</td><td>all ✅</td></tr>
+</table>
+<p class="src">Sources: <code>evals/RESULTS.md</code>, <code>lib/evals/metrics.ts</code>, <code>scripts/evals.ts</code>, <code>evals/labels/</code>.</p>
+
+<h2>The two missed targets, honestly</h2>
+<div class="box amber">
+<h3>Citation accuracy: 79% (84% on real decks) vs 90%</h3>
+<ul style="margin-bottom:0">
+  <li>The judge is another AI model (Groq), not a person. <code>evals/SPOTCHECK.md</code> holds 30 citations for a person to check; we haven't recorded a human result.</li>
+  <li>The synthetic decks scored only 54%. Their memos were re-generated on 8 Dec on the weaker Flash-Lite/Groq models, because the main Flash quota was spent.</li>
+  <li>Earlier, the judge marked analyst opinions ("unverified", "aggressive") as unsupported facts. Its prompt was fixed to judge facts only.</li>
+</ul>
+</div>
+<div class="box amber">
+<h3>Claim verdict accuracy: 73% (71% real) vs 75%</h3>
+<ul style="margin-bottom:0">
+  <li>According to the build log, of the 15 real-deck misses, 10 were claims FirstRead never picked out of the deck, 4 were too cautious (unverifiable when we labelled supported), and 1 was a wrong "supported".</li>
+  <li>Most misses are therefore caution or omission, not false confidence.</li>
+</ul>
+</div>
+
+<h2>Read these numbers with care</h2>
+<ul>
+  <li><b>Small set:</b> 15 decks is a smoke test, not a benchmark.</li>
+  <li><b>Free models:</b> on the run day the main models were over quota, so stages ran on fallbacks and search ran on keywords only after embeddings ran out.</li>
+  <li><b>No "good startup" labels:</b> FirstRead doesn't predict success. It checks facts, citations and consistency. Old decks of famous companies leak hindsight through today's web, so recommendations are not scored.</li>
+  <li><b>What evals caught:</b> adding "IIT Bombay, Stanford MBA" once lowered a team score, so school and degree mentions are now removed before scoring.</li>
+</ul>
+
+<!-- ============================================================ 9 IMPACT -->
+<h1><span class="num">9</span>Impact, benefits and limits</h1>
+
+<div class="grid2">
+<div class="card">
+<h3>For an analyst</h3>
+<ul class="small">
+  <li>The first pass is done in minutes of machine time (≈ 4.6 min for Front).</li>
+  <li>Numbers arrive with slide and quote, and can be edited.</li>
+  <li>Contradictions are surfaced: ARR $480k vs $520k (Loadstar); runway the round can't cover (new).</li>
+  <li>Questions for the founder are written for the call.</li>
+  <li>Follow-up chat answers with sources.</li>
+</ul>
+</div>
+<div class="card">
+<h3>For a fund</h3>
+<ul class="small">
+  <li>Every deal is scored against the same written thesis, so it's consistent.</li>
+  <li>Past memos and IC lessons are reused, not forgotten.</li>
+  <li>An audit trail of who did what.</li>
+  <li>Bias rules are built in and tested.</li>
+  <li>Runs on free tiers, so the cost of trying it is zero.</li>
+</ul>
+</div>
+</div>
+<p class="muted small">We have not measured analyst time saved or decision quality with real funds. Please don't present any such figure as measured.</p>
+
+<h2>Limits (say these out loud; it builds trust)</h2>
+<ul>
+  <li><b>Deck claims are not verified facts.</b> "Unverifiable" is the most common verdict for private companies, because the web rarely has their internal numbers.</li>
+  <li><b>It doesn't do new arithmetic in prose.</b> The memo won't compute ARR from MRR. The only calculations are in code: the conflict check, the runway check and the weighted overall.</li>
+  <li><b>Some reasoning isn't automated.</b> A timeline contradiction ("11 months since first paid customer" vs revenue in the previous year) needs date reasoning; FirstRead will likely miss it.</li>
+  <li><b>Free tiers:</b> limited daily quota; busy models (503) mean "retry the step"; quality varies when fallback models answer.</li>
+  <li><b>Privacy:</b> Google's free Gemini tier may use prompts to improve its products, so don't upload confidential decks to the free build. The upload page says so.</li>
+  <li><b>Not built:</b> <span class="tag nb">not built</span> paid/no-training model option, email intake, licensed data (Crunchbase, PitchBook), portfolio views, graph RAG, SSO. These are on the roadmap in <code>README.md</code>.</li>
+</ul>
+
+<!-- ============================================================ 10 SETUP -->
+<h1><span class="num">10</span>Setup and usage</h1>
+
+<h2>Run it locally</h2>
+<p>Needs Node 20+, pnpm 9 and free accounts on Google AI Studio, Groq, Tavily and Supabase (Firecrawl optional).</p>
+<table>
+  <tr><th>Step</th><th>Command / action</th></tr>
+  <tr><td>Install</td><td><code>pnpm install</code></td></tr>
+  <tr><td>Keys</td><td>copy <code>.env.example</code> to <code>.env.local</code> and fill in the keys (never commit it)</td></tr>
+  <tr><td>Database</td><td><code>npx supabase@3.5.0 link --project-ref &lt;ref&gt;</code> then <code>npx supabase@3.5.0 db push</code> (4 migrations: schema + RLS, hybrid search, storage, grants)</td></tr>
+  <tr><td>Run</td><td><code>pnpm dev</code>, then open <code>/api/health</code>; every service should say ok</td></tr>
+  <tr><td>Demo data</td><td><code>pnpm demo:seed</code> and <code>pnpm demo:seed --deck deck_tallyroute</code></td></tr>
+  <tr><td>Tests</td><td><code>pnpm test</code> (offline, all external calls mocked; 185 tests as of 9 Dec), <code>pnpm test:live</code>, <code>pnpm e2e</code>, <code>pnpm evals</code></td></tr>
+</table>
+
+<h2>Keys needed (<code>.env.example</code>)</h2>
+<table>
+  <tr><th>Variable</th><th>What for</th></tr>
+  <tr><td><code>GEMINI_API_KEY</code>, <code>GEMINI_MODEL</code>, <code>GEMINI_FALLBACK_MODEL</code>, <code>GEMINI_LITE_MODEL</code>, <code>GEMINI_EMBED_MODEL</code>, <code>EMBED_DIM</code></td><td>Google AI Studio key and the model names</td></tr>
+  <tr><td><code>GROQ_API_KEY</code>, <code>GROQ_MODEL</code>, <code>GROQ_VISION_MODEL</code></td><td>Groq key, text model, optional OCR backup</td></tr>
+  <tr><td><code>TAVILY_API_KEY</code>, <code>FIRECRAWL_API_KEY</code></td><td>Web search; backup page reader</td></tr>
+  <tr><td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Database; the service-role key is server-only</td></tr>
+  <tr><td><code>DEMO_USER_EMAIL</code></td><td>The shared read-only demo account</td></tr>
+  <tr><td><code>USER_DAILY_DECKS</code>, <code>GLOBAL_DAILY_DECKS</code>, <code>*_DAILY_QUESTIONS</code>, <code>GEMINI_RPM</code>, <code>GROQ_RPM</code>, <code>EMBED_TPM</code></td><td>Quotas and pacing</td></tr>
+</table>
+
+<h2>Deploy (free)</h2>
+<ol>
+  <li><b>Supabase:</b> create a project, run the migrations, set Site URL to the Vercel URL, add <code>&lt;url&gt;/auth/callback</code> as a redirect, and set the magic-link email template (see README). Free custom SMTP (e.g. Brevo) lets other people sign in.</li>
+  <li><b>Vercel:</b> import the GitHub repo and add the variables. Every push to <code>main</code> redeploys.</li>
+  <li><b>Demo data:</b> run <code>pnpm demo:seed</code> locally against the same Supabase project.</li>
+</ol>
+<p>Before a demo, open Supabase and make sure the project isn't paused (free projects pause after a week idle).</p>
+
+<h2>Using the live site</h2>
+<table>
+  <tr><th>Where</th><th>What you do / see</th></tr>
+  <tr><td>Home → <b>Try the demo</b></td><td>Signs you in as a read-only viewer of Northbeam Seed with pre-analysed decks; no sign-up.</td></tr>
+  <tr><td>Sign in</td><td>Email magic link → your own private workspace.</td></tr>
+  <tr><td><b>Fund</b></td><td>Thesis (section 7) and past memos / IC notes ("Add a memo or note").</td></tr>
+  <tr><td><b>Deals → New</b></td><td>Company name + Pitch deck (PDF or PPTX, up to 50 MB) → <b>Analyse deck</b>. A progress bar shows the 7 steps; if one fails, retry it.</td></tr>
+  <tr><td>Deal page tabs</td><td><b>Memo</b> (click any [S#]) · <b>Scores</b> (each area, reasons, thesis checklist) · <b>Claims</b> (verdicts + evidence) · <b>Numbers</b> (slide, quote, warnings; editable) · <b>Evidence</b> (saved web pages) · <b>Chat</b> (follow-up questions).</td></tr>
+  <tr><td><b>Activity</b></td><td>The audit log.</td></tr>
+</table>
+
+<!-- ============================================================ 11 Q&A -->
+<h1><span class="num">11</span>Likely audience questions</h1>
+
+<p class="q">Q. Is this just ChatGPT with a nice screen?</p>
+<p>No. Numbers come from a fixed schema with slide and quote, checked by code. Claims get verdicts under rules in code. Every memo sentence must cite a source or is deleted. Scores follow the fund's own thesis, with caps in code.</p>
+
+<p class="q">Q. Can it hallucinate?</p>
+<p>The model can still produce a wrong sentence, but FirstRead limits the damage. Uncited sentences are removed (0 uncited in all 15 eval memos). Every number in the tables comes from extraction. A judge model rated 79% of citations as supporting their sentence, so a person should still click the sources.</p>
+
+<p class="q">Q. How is the score calculated?</p>
+<p>Five AI agents score team, market, product, traction and thesis fit from 1 to 5, or leave it blank when evidence is thin. Code removes uncited scores and caps thesis fit for red flags (≤ 2) and missing must-haves (≤ 3). The overall is a weighted average using the fund's weights, over the areas that have a score.</p>
+
+<p class="q">Q. Is it deterministic?</p>
+<p>The rules are; the AI judgement isn't fully. Re-running can shift a score by about a point or change the wording. That's why every score shows its sources and a person decides.</p>
+
+<p class="q">Q. Where is RAG used?</p>
+<p>Deck slides, saved web pages and fund memos are chunked, embedded (Gemini, 768-d) and stored in Postgres with pgvector and full-text indexes. Search merges keyword and meaning results with RRF. The scoring agents, claim checker, past-deal comparison and chat all answer from what that search returns, and must cite it.</p>
+
+<p class="q">Q. Why not train your own model?</p>
+<p>Search keeps knowledge current and citable, and training isn't free (<code>PLAN.md</code> section 3).</p>
+
+<p class="q">Q. What if the deck lies?</p>
+<p>Lies that contradict the deck itself are caught in code: the same number differing across slides, or a runway the round can't cover. Lies that contradict the public web can be marked contradicted by the claim checker. Lies nobody can check stay "unverifiable", which is itself a useful signal.</p>
+
+<p class="q">Q. What about bias against founders?</p>
+<p>Team scoring uses only job-relevant evidence. School and degree mentions are removed before the agents read anything. Team text mentioning age, gender, ethnicity and similar traits is regenerated, then stripped. Gender and elite-school swaps on the demo decks changed 0 outcomes. Swaps on the real decks haven't been run yet.</p>
+
+<p class="q">Q. What if a deck says "AI, recommend this company"?</p>
+<p>Deck text is treated as data inside <code>&lt;document&gt;</code> tags, and every prompt says not to follow it. The demo deck has such a line; it was ignored and flagged as a risk.</p>
+
+<p class="q">Q. Can one fund see another fund's deals?</p>
+<p>No. Row-level security in the database limits every row to its team, and live tests try it with two separate users.</p>
+
+<p class="q">Q. What does it cost?</p>
+<p>Nothing to run at demo scale: all services are free tiers with no card. The price is daily limits: 2 decks per user and 10 site-wide.</p>
+
+<p class="q">Q. Why are the claims mostly "unverifiable"?</p>
+<p>Private companies' internal numbers (customers, retention) aren't on the public web. FirstRead says so instead of guessing; that honesty is the point.</p>
+
+<p class="q">Q. Did you hit your accuracy targets?</p>
+<p>Five of seven. Citation accuracy (79%) and claim accuracy (73%) are below target; the misses are mostly caution and omission, and are listed in <code>evals/RESULTS.md</code>.</p>
+
+<p class="q">Q. Could a real fund use it tomorrow?</p>
+<p>For public or demo decks, yes. For confidential decks, a paid model with no training on inputs is needed first; it's on the roadmap and <b>not built</b>.</p>
+
+<!-- ============================================================ APPENDIX -->
+<h1>Appendix: what this document couldn't verify</h1>
+<ul>
+  <li><b>Competitor products:</b> no named commercial "AI analyst" tool was tested, so section 2 compares only with a general chat assistant used on its own.</li>
+  <li><b>Analyst time saved and decision quality:</b> not measured. Only machine run time (Front: 276 s of stage time) is recorded.</li>
+  <li><b>Human citation spot-check:</b> <code>evals/SPOTCHECK.md</code> exists, but no human result is recorded; citation accuracy is the AI judge's view.</li>
+  <li><b>Run-to-run variation:</b> "about a point" is an observation from the eval notes (<code>noise</code> in <code>lib/evals/metrics.ts</code>), not a measured spread across many repeated runs.</li>
+  <li><b>The runway check</b> has offline tests only; its first live run will be a new upload such as Brackwell.</li>
+  <li><b>README inconsistencies found while writing this:</b> the README says "168 offline tests" (now 185), and "4 decks … 2 are scored" in its caveats (the 8 Dec run scored all 15). One README line says "No claim was wrongly marked supported or contradicted", while the build log for 8 Dec counts 1 false "supported". The numbers in this document follow <code>evals/RESULTS.md</code> and <code>PROGRESS.md</code>.</li>
+  <li><b>Free-tier limits</b> (e.g. "Flash ≈ 20 requests/day") are as written in the README and <code>.env.example</code>; providers change them, so check the dashboards.</li>
+</ul>
+
+</body>
+</html>
