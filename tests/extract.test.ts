@@ -115,6 +115,10 @@ describe("checkExtraction", () => {
       raw({
         // Front 2016, slide 13: two cohort ages, not a disagreement.
         net_revenue_retention: field({ value_text: "150%", value: 150, unit: "%", slide: 13, quote: "150% net retention rate at 1 year", other_mentions: [{ value_text: "120%", slide: 13, quote: "120% net retention rate at 6 months" }] }),
+        // Front slide 12: one table row with Q1-Q3 values is a series.
+        unit_economics: field({ value_text: "4.4", value: 4.4, slide: 12, quote: "LTV / CAC 2.5 2.6 4.4", other_mentions: [{ value_text: "2.5", slide: 12, quote: "LTV / CAC 2.5 2.6 4.4" }] }),
+        // Same row quoted cell by cell, with the main value dated.
+        revenue_growth: field({ value_text: "4.4", value: 4.4, slide: 12, period: "Q3 17", quote: "LTV / CAC 4.4", other_mentions: [{ value_text: "2.5", slide: 12, quote: "LTV / CAC 2.5" }] }),
         // Quarterly bars are a series, not a conflict.
         users: field({ value_text: "$640K", value: 640000, slide: 6, quote: "$640K Q3", other_mentions: [{ value_text: "$310K", slide: 6, quote: "$310K Q2" }] }),
         // Brackwell: headline ARR vs the financials table (no period in the table quote) is a real conflict.
@@ -123,6 +127,8 @@ describe("checkExtraction", () => {
       deck,
     );
     expect(out.fields.net_revenue_retention!.conflict).toBe(false);
+    expect(out.fields.unit_economics!.conflict).toBe(false);
+    expect(out.fields.revenue_growth!.conflict).toBe(false);
     expect(out.fields.users!.conflict).toBe(false);
     expect(out.fields.arr!.conflict).toBe(true);
   });

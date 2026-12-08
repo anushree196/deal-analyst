@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adjustConfidence, checkQuote } from "../grounding";
 import { generateJSON } from "../llm";
-import { differentPeriods, differs, parseNumber } from "../numbers";
+import { differentPeriods, differs, digitGroups, parseNumber } from "../numbers";
 import { EXTRACT_SYSTEM, extractPrompt } from "../prompts/extract";
 import {
   fromModel,
@@ -20,6 +20,22 @@ import { slideSearchText, type Slide } from "../schemas/slides";
 
 /** Claim category for the deck disagreeing with itself (set by extraction, not the model). */
 export const CONSISTENCY = "consistency";
+
+/**
+ * A series over time, not two slides disagreeing: both values in one quoted row ("LTV / CAC 2.5
+ * 2.6 4.4" for Q1-Q3), or a dated value with others on the same slide.
+ */
+function oneSeries(f: { value_text: string; quote: string; slide: number; period: string | null }, m: { value_text: string; quote: string; slide: number }): boolean {
+  // A dated value with other values on the same slide: a table or chart over time ("Q3 17").
+  if (f.period && m.slide === f.slide) return true;
+  const a = digitGroups(f.value_text);
+  const b = digitGroups(m.value_text);
+  const inBoth = (q: string) => {
+    const g = new Set(digitGroups(q));
+    return a.length > 0 && b.length > 0 && a.every((x) => g.has(x)) && b.every((x) => g.has(x));
+  };
+  return inBoth(f.quote) && inBoth(m.quote);
+}
 
 /** Grounding + conflict detection. Pure: easy to test. */
 export function checkExtraction(raw: Extraction, slides: Slide[]): CheckedExtraction {
@@ -41,7 +57,7 @@ export function checkExtraction(raw: Extraction, slides: Slide[]): CheckedExtrac
       f.other_mentions.some((m) => {
         const v = parseNumber(m.value_text);
         // "120% at 6 months" vs "150% at 1 year" are two periods, not a contradiction.
-        return v !== null && differs(main, v) && !differentPeriods(f.quote, m.quote);
+        return v !== null && differs(main, v) && !differentPeriods(f.quote, m.quote) && !oneSeries(f, m);
       });
     fields[key] = { ...f, confidence: adjustConfidence(f.confidence, grounding), grounding, conflict };
 
@@ -134,7 +150,7 @@ export async function runExtract(client: SupabaseClient, input: { teamId: string
     const f = checked.fields[key];
     if (!f?.conflict) continue;
     for (const m of f.other_mentions) {
-      if (!differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN) || differentPeriods(f.quote, m.quote)) continue;
+      if (!differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN) || differentPeriods(f.quote, m.quote) || oneSeries(f, m)) continue;
       claimRows.push({
         deal_id: input.dealId,
         team_id: input.teamId,
