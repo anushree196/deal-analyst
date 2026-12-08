@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adjustConfidence, checkQuote } from "../grounding";
 import { generateJSON } from "../llm";
-import { differs, parseNumber } from "../numbers";
+import { differentPeriods, differs, parseNumber } from "../numbers";
 import { EXTRACT_SYSTEM, extractPrompt } from "../prompts/extract";
 import {
   fromModel,
@@ -40,7 +40,8 @@ export function checkExtraction(raw: Extraction, slides: Slide[]): CheckedExtrac
       main !== null &&
       f.other_mentions.some((m) => {
         const v = parseNumber(m.value_text);
-        return v !== null && differs(main, v);
+        // "120% at 6 months" vs "150% at 1 year" are two periods, not a contradiction.
+        return v !== null && differs(main, v) && !differentPeriods(f.quote, m.quote);
       });
     fields[key] = { ...f, confidence: adjustConfidence(f.confidence, grounding), grounding, conflict };
 
@@ -133,7 +134,7 @@ export async function runExtract(client: SupabaseClient, input: { teamId: string
     const f = checked.fields[key];
     if (!f?.conflict) continue;
     for (const m of f.other_mentions) {
-      if (!differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN)) continue;
+      if (!differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN) || differentPeriods(f.quote, m.quote)) continue;
       claimRows.push({
         deal_id: input.dealId,
         team_id: input.teamId,

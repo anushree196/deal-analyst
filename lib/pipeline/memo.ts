@@ -182,6 +182,11 @@ function bullets(items: string[]): string {
 }
 
 /** Assemble the memo markdown. Model prose is cleaned of citations to unknown ids. */
+// When every sentence of the model's reasoning lacked a source and was removed, point to the cited
+// evidence instead of "Not enough evidence", which would wrongly suggest there was nothing to go on.
+// A notice about the memo itself, not a claim about the company, so it isn't counted as uncited.
+export const NO_REASON = "_The writer's reasoning cited no sources and was removed; the cited scores, claim checks and risks below carry the evidence._";
+
 export function assembleMemo(i: MemoInputs, draft: MemoDraft, built: ReturnType<typeof buildRegistry>): { body: string; warnings: string[]; uncited: number } {
   const known = built.reg.list().map((s) => s.id);
   const removed: string[] = [];
@@ -212,7 +217,7 @@ export function assembleMemo(i: MemoInputs, draft: MemoDraft, built: ReturnType<
 
 ## Recommendation: ${RECOMMENDATION_LABELS[draft.recommendation]}
 
-${or(reason)}
+${reason || NO_REASON}
 
 ${section("Summary", or(summary))}${section("Scores", scoresTable(i, built.scoreIds))}${section("Snapshot (from the deck)", snapshotTable(i, built.slideId))}## Team
 
@@ -224,7 +229,7 @@ ${section("Market", or(market))}${section("Product and traction", or(product))}$
 
 ${bullets(draft.questions.map((q) => q.trim()))}
 `;
-  return { body, warnings, uncited: uncitedSentences(body).length };
+  return { body, warnings, uncited: uncitedSentences(body.replace(NO_REASON, "")).length };
 }
 
 function promptParts(i: MemoInputs, built: ReturnType<typeof buildRegistry>) {

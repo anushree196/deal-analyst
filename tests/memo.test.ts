@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryCacheStore, setCacheStore } from "@/lib/cache";
 import { citedIds, dropUnknownCitations, sentences, splitCitations, uncitedSentences, validateCitations } from "@/lib/citations";
 import { checkClaims, enforceRules } from "@/lib/pipeline/claims";
-import { assembleMemo, buildRegistry, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
+import { assembleMemo, buildRegistry, NO_REASON, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
 import { TEAM_DISCLAIMER } from "@/lib/prompts/memo";
 import type { CheckedField, FieldKey } from "@/lib/schemas/deal";
 import { FIELD_KEYS } from "@/lib/schemas/deal";
@@ -263,6 +263,9 @@ describe("citation repair", () => {
     expect(JSON.stringify(lite[0].body)).toContain("2. It has 23 customers.");
     expect(m.body).toContain("It has 23 customers [S1].");
     expect(m.body).not.toContain("Promising but unverified"); // no source found → removed
+    expect(m.body).toContain(`## Recommendation: Dig deeper
+
+${NO_REASON}`); // not "Not enough evidence"
     expect(m.sources.uncited).toBe(0);
     expect(m.sources.warnings[0]).toBe("Added sources to 1 sentence the writer left uncited");
   });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkQuote, normalize, quoteScore } from "@/lib/grounding";
-import { differs, digitGroups, parseNumber } from "@/lib/numbers";
+import { differentPeriods, differs, digitGroups, parseNumber, periodTags } from "@/lib/numbers";
 import { checkExtraction, effectiveFields, runExtract } from "@/lib/pipeline/extract";
 import { advance, getRuns, STAGES, startRun } from "@/lib/pipeline/runner";
 import { FIELD_KEYS, fromModel, type Extraction, type Field } from "@/lib/schemas/deal";
@@ -108,6 +108,32 @@ describe("checkExtraction", () => {
     expect(out.fields.arr).toMatchObject({ conflict: true, confidence: "high", grounding: { status: "verified" } });
     expect(out.fields.runway_months).toMatchObject({ conflict: false, confidence: "high" });
     expect(out.warnings).toContain("ARR / revenue: deck disagrees with itself — $480k (slide 6) vs $520k (slide 11)");
+  });
+
+  it("doesn't call values for different periods a contradiction, but still flags same-period ones", () => {
+    const out = checkExtraction(
+      raw({
+        // Front 2016, slide 13: two cohort ages, not a disagreement.
+        net_revenue_retention: field({ value_text: "150%", value: 150, unit: "%", slide: 13, quote: "150% net retention rate at 1 year", other_mentions: [{ value_text: "120%", slide: 13, quote: "120% net retention rate at 6 months" }] }),
+        // Quarterly bars are a series, not a conflict.
+        users: field({ value_text: "$640K", value: 640000, slide: 6, quote: "$640K Q3", other_mentions: [{ value_text: "$310K", slide: 6, quote: "$310K Q2" }] }),
+        // Brackwell: headline ARR vs the financials table (no period in the table quote) is a real conflict.
+        arr: field({ value_text: "$1.2M", value: 1200000, unit: "USD", slide: 6, quote: "$1.2M ARR (November 2026)", other_mentions: [{ value_text: "840", slide: 11, quote: "Exit ARR ($K) 120 840 4,100 11,500" }] }),
+      }),
+      deck,
+    );
+    expect(out.fields.net_revenue_retention!.conflict).toBe(false);
+    expect(out.fields.users!.conflict).toBe(false);
+    expect(out.fields.arr!.conflict).toBe(true);
+  });
+
+  it("normalises period tags", () => {
+    expect([...periodTags("150% net retention at 1 year")]).toEqual(["age-12m"]);
+    expect([...periodTags("NRR after 12 months")]).toEqual(["age-12m"]);
+    expect([...periodTags("ASP Q3 17 and Q3 2017")]).toEqual(["q3-17"]);
+    expect(periodTags("24 months of runway").size).toBe(0);
+    expect(differentPeriods("at 6 months", "at 1 year")).toBe(true);
+    expect(differentPeriods("ARR (Nov 2026)", "Exit ARR 840")).toBe(false);
   });
 
   it("flags a misquote and lowers its confidence", () => {
