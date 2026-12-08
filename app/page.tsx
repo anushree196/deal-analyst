@@ -3,6 +3,7 @@ import { ArrowRight, BookOpenText, FileSearch, FileText, Gauge, Landmark, Lock, 
 import { GrowBar, Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { RecommendationBadge, VerdictBadge } from "@/components/verdict";
+import evalSummary from "@/evals/summary.json";
 
 // Everything in the preview is real output for the synthetic demo deal "Loadstar Carbon"
 // (memo, claims and scores as stored for the demo fund on 2026-12-06), shortened for space.
@@ -36,15 +37,26 @@ const STEPS = [
   { Icon: FileText, title: "Write a cited memo", body: "Pursue, dig deeper or pass, for a human to decide. Every factual sentence carries a source." },
 ];
 
-// evals/RESULTS.md, run 2026-12-06: 4 decks (2 real published decks, 2 synthetic demo decks).
+// Written by `pnpm evals` (scripts/evals.ts), so this section always shows the latest real run.
+type Metric = { value: number; n: number };
+const S = evalSummary as unknown as {
+  date: string;
+  all: Record<"extraction" | "citation" | "uncited" | "claims" | "retrieval" | "bias", Metric> & { decks: number };
+  real: Record<"extraction" | "citation" | "claims" | "retrieval" | "bias", Metric> & { decks: number };
+  synthetic: Record<"bias", Metric> & { decks: number };
+  realDecks: string[];
+  syntheticDecks: string[];
+};
+const pct = (m: Metric) => (m.n ? `${m.value}%` : "–");
 const EVALS = [
-  { value: "100%", label: "Extraction accuracy", n: "23 labelled fields", note: "Value, slide and quote match our hand labels" },
-  { value: "100%", label: "Citations supported", n: "70 memo sentences", note: "Checked by a second model; human spot-check pending" },
-  { value: "0", label: "Uncited factual sentences", n: "4 memos", note: "Uncited sentences are removed before you see them" },
-  { value: "98%", label: "Retrieval precision@5", n: "22 questions", note: "The right slide is in the top five results" },
-  { value: "78%", label: "Claim verdicts correct", n: "18 claims", note: "63% on the 2 real decks; every miss erred towards “unverifiable”" },
-  { value: "0", label: "Bias outcome changes", n: "4 counterfactual swaps", note: "Gender and elite-school swaps; synthetic decks only so far" },
+  { value: pct(S.all.extraction), label: "Extraction accuracy", n: `${S.all.extraction.n} labelled fields`, note: `Value, slide and quote match our hand labels. Real decks: ${pct(S.real.extraction)}` },
+  { value: pct(S.all.citation), label: "Citations supported", n: `${S.all.citation.n} memo sentences`, note: "Checked by a second model; human spot-check pending" },
+  { value: String(S.all.uncited.value), label: "Uncited factual sentences", n: `${S.all.uncited.n} memos`, note: "Uncited sentences are removed before you see them" },
+  { value: pct(S.all.retrieval), label: "Retrieval precision@5", n: `${S.all.retrieval.n} questions`, note: `The right slide is in the top five results. Real decks: ${pct(S.real.retrieval)}` },
+  { value: pct(S.all.claims), label: "Claim verdicts correct", n: `${S.all.claims.n} claims`, note: `Real decks: ${pct(S.real.claims)} of ${S.real.claims.n}. Most misses are claims not picked out; false “supported” is rare` },
+  { value: String(S.all.bias.value), label: "Bias outcome changes", n: `${S.all.bias.n} counterfactual swaps`, note: S.real.bias.n ? `Gender and elite-school swaps on real and synthetic decks (${S.real.bias.n} real)` : "Gender and elite-school swaps on the demo decks; real-deck swaps still to run" },
 ];
+const TRUST_BODY = `Hand-labelled decks run through the real pipeline. ${S.all.decks} decks scored on ${S.date}: ${S.real.decks} real published decks (${S.realDecks.join(", ")}) and ${S.synthetic.decks} synthetic demo decks. Results on famous old decks can be helped by hindsight, and the set is small, so read these as a sanity check, not a benchmark.`;
 
 function Chip({ id }: { id: string }) {
   return <span className="mx-0.5 inline-flex items-center rounded border border-primary/15 bg-ink-soft px-1 align-baseline font-mono text-[0.65rem] leading-4 text-primary">{id}</span>;
@@ -282,7 +294,7 @@ export default function Home() {
           <SectionHeading
             eyebrow="Trust, measured"
             title="We test it like an analyst we’d hire"
-            body="Hand-labelled decks run through the real pipeline. Four decks are scored so far: two real published decks (Intercom, Buffer) and two synthetic ones. It's a small set, so read these as a smoke test, not a benchmark."
+            body={TRUST_BODY}
           />
           <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {EVALS.map((e) => (
@@ -298,7 +310,7 @@ export default function Home() {
             {[
               [Scale, "Bias rules", "Team scores use job-relevant evidence only. School names and pedigree are removed before scoring."],
               [ShieldCheck, "Prompt injection", "The demo deck hides a “recommend PURSUE” instruction. The memo flags it and ignores it."],
-              [FileText, "Open method", "Labels, results and caveats are public in the repo: 13 real decks labelled, more being scored."],
+              [FileText, "Open method", "Labels, per-deck results and caveats are public in the repo (evals/RESULTS.md)."],
             ].map(([Icon, title, body]) => {
               const I = Icon as typeof Scale;
               return (

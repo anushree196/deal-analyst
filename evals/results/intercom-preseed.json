@@ -137,8 +137,13 @@
   ],
   "citations": {
     "judged": 16,
-    "supported": 16,
-    "failures": []
+    "supported": 15,
+    "failures": [
+      {
+        "sentence": "Intercom is seeking a $600k convertible note to provide 18 months of runway for public beta launch, product-market fit, and customer development.",
+        "source": "Slide 8: What we're looking for: What we're looking for\n\n* $600k convertible note\n* 18 months of runway to work on:\n- product-market fit\n- customer dev\n- early marketing efforts\n- profitability\n* Plan to raise further round in 12-18 months to turn up heat on marketing\n---\nSlide 7: Progress: Progress\n\n* Product in development and testing since Jan, ready for public beta\n* intercomapp.com\n* Demo\n* Private beta testers love the product, many are psyched to try it\n\n@jasonfried\nJason Fried\nWhat a fantastic product idea. Wish I'd thought of this: intercomapp.com"
+      }
+    ]
   },
   "uncited": 0,
   "recommendation": "pass",

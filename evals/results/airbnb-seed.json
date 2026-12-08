@@ -1,0 +1,131 @@
+{
+  "id": "airbnb-seed",
+  "company": "Airbnb",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "AirBed Breakfast"
+      },
+      "correct": true,
+      "actual": "AirBed&Breakfast"
+    },
+    {
+      "field": "stage",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "customers",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "17,000"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "There were 17,000 temporary housing listings on SF & NYC Craigslist from 07/09 - 07/16.",
+      "correct": true
+    },
+    {
+      "match": [
+        "10%",
+        "commission"
+      ],
+      "expected": "unverifiable",
+      "actual": "supported",
+      "claim": "We take a 10% commission on each transaction.",
+      "correct": false
+    },
+    {
+      "match": [
+        "200m"
+      ],
+      "expected": "unverifiable",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Business model and pricing",
+      "slides": [
+        7,
+        1,
+        2,
+        6,
+        9
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Market size TAM SAM SOM",
+      "slides": [
+        5,
+        4,
+        8,
+        7,
+        10
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Competitors and alternatives",
+      "slides": [],
+      "precision": 0
+    },
+    {
+      "query": "Evidence of demand or traction",
+      "slides": [],
+      "precision": 0
+    },
+    {
+      "query": "Go-to-market and customer acquisition",
+      "slides": [
+        5,
+        4,
+        8,
+        2,
+        7
+      ],
+      "precision": 0
+    }
+  ],
+  "citations": {
+    "judged": 19,
+    "supported": 17,
+    "failures": [
+      {
+        "sentence": "Furthermore, key market sizing numbers in the deck fail to reconcile with external data sources.",
+        "source": "Slide 5: Market Size: Market Size 5 1.9 Billion+ TRIPS BOOKED (WORDLWIDE) Total Available Market 532M BUDGET & ONLINE TRIPS Serviceable Available Market 10.6M TRIPS W/AB&B Market Share Template by PitchDeckCoach.com\n---\nAirBed&Breakfast (Airbnb) Pitch Deck (2009): Seed Breakdown: ## Slide 5: Market Sizing (TAM, SAM, SOM)\n\nThe Market Size slide uses a visual 'bubble' approach to demonstrate scale.\n\nTotal Available Market (TAM): 2 Billion+ trips booked worldwide (Source: Travel Industry Association of America). · Serviceable Available Market (SAM): 560M trips categorized as 'Budget & Online' (Source: Comscore). · Share of Market (SOM): 84M trips, which represents 15% of the Serviceable Available Market.\n\nThis slide is effec\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "There is no cross-border potential between India and the US.",
+        "source": "Slide 5: Market Size: Market Size 5 1.9 Billion+ TRIPS BOOKED (WORDLWIDE) Total Available Market 532M BUDGET & ONLINE TRIPS Serviceable Available Market 10.6M TRIPS W/AB&B Market Share Template by PitchDeckCoach.com\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

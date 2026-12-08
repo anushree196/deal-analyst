@@ -95,8 +95,8 @@
         5,
         6,
         7,
-        12,
-        3
+        9,
+        12
       ],
       "precision": 1
     },
@@ -138,17 +138,38 @@
       "slides": [
         8,
         2,
-        11,
+        6,
         5,
-        9
+        11
       ],
       "precision": 1
     }
   ],
   "citations": {
     "judged": 14,
-    "supported": 14,
-    "failures": []
+    "supported": 9,
+    "failures": [
+      {
+        "sentence": "The deck presents conflicting early metrics, such as an ARR of $150,000 versus $3.6M, while independent data confirms the business has scaled significantly over a decade to tens of millions in ARR.",
+        "source": "Slide 6: Milestones: Milestones\n- Launched web app\nJanuary 2011\n- 55,000 users ($150K revenue)\nOctober 2011\n- Launch the API\nOctober 2011\n- Integrated in 50 apps\nDecember 2011\n- 100,000 users ($288K revenue)\nJanuary 2012\n- 1 million users ($3.6M revenue)\nJanuary 2013\nbuffer\n---\nJoel Gascoigne: career, companies and timeline | Founded: ## Milestones\n\n01. 2026-10Buffer's public dashboard showed $26.87 million ARR, up from $23.41 million at the end of 2025.[Source \\[7\\]](#src-buf-metrics)\n02. 2020-05Announced Buffer would sunset Reply, the former Respondly, on June 1, 2020.[Source \\[12\\]](#src-b-sunset)\n03. 2018-07Bought out Buffer's main Series A investors for $3.3 million.[Source \\[3\\]](#src-j-buyout)[Source \\[9\\]](#src-x-buyout)\n04. 2017Co-founder Leo Widrich and CTO Sunil Sad"
+      },
+      {
+        "sentence": "However, the company fails multiple core fund thesis requirements including sector focus and founder-market fit.",
+        "source": "Northbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "The team lacks prior work experience in the required industry sectors of climate or supply chain.",
+        "source": "Northbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile\n---\nJoel Gascoigne (Buffer) | Founder Story & Playbook |: ## 0-to-1 Playbook Blueprint\n\n- OnePage (Personal landing page builder, $0 revenue)\n- Freelance web design and Ruby consulting in Birmingham, UK\n\nJoel Gascoigne is an iconic pioneer of the bootstrapped SaaS and Open Startup movements. In late 2010, living in a small bedroom in Birmingham, UK, Joel wanted a frictionless way to queue and schedule tweets throughout the day without spamming his followers all at once.\n\nInstead of spending months coding an elaborate platform, Joel launched Buffer as a legendary **2-page smoke test website** to valida"
+      },
+      {
+        "sentence": "Complete mismatch with the fund's sector thesis focusing exclusively on climate and supply chain software.",
+        "source": "Northbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "Lack of India-US cross-border potential as outlined in fund preferences.",
+        "source": "Joel Gascoigne (Buffer) | Founder Story & Playbook |: ## 0-to-1 Playbook Blueprint\n\n- OnePage (Personal landing page builder, $0 revenue)\n- Freelance web design and Ruby consulting in Birmingham, UK\n\nJoel Gascoigne is an iconic pioneer of the bootstrapped SaaS and Open Startup movements. In late 2010, living in a small bedroom in Birmingham, UK, Joel wanted a frictionless way to queue and schedule tweets throughout the day without spamming his followers all at once.\n\nInstead of spending months coding an elaborate platform, Joel launched Buffer as a legendary **2-page smoke test website** to valida\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      }
+    ]
   },
   "uncited": 0,
   "recommendation": "pass",

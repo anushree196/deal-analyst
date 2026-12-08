@@ -58,7 +58,7 @@
       ],
       "expected": "unverifiable",
       "actual": "unverifiable",
-      "claim": "The median shipper recovers 2.4% of audited freight spend.",
+      "claim": "Median shipper recovers 2.4% of audited freight spend.",
       "correct": true
     },
     {
@@ -67,7 +67,7 @@
       ],
       "expected": "unverifiable",
       "actual": "unverifiable",
-      "claim": "Tallyroute has a net revenue retention of 118%.",
+      "claim": "Net revenue retention is 118%.",
       "correct": true
     },
     {
@@ -76,7 +76,7 @@
       ],
       "expected": "unverifiable",
       "actual": "unverifiable",
-      "claim": "Tallyroute has 4 signed US pilots that convert to paid at day 60.",
+      "claim": "There are 4 signed US pilots that convert to paid at day 60.",
       "correct": true
     },
     {
@@ -93,20 +93,16 @@
         "81%"
       ],
       "expected": "unverifiable",
-      "actual": null,
-      "claim": null,
-      "correct": false
+      "actual": "unverifiable",
+      "claim": "Gross margin is 81%.",
+      "correct": true
     }
   ],
   "retrieval": [
     {
       "query": "How much are they raising and on what terms?",
       "slides": [
-        11,
-        1,
-        10,
-        7,
-        6
+        11
       ],
       "precision": 1
     },
@@ -116,8 +112,8 @@
         10,
         4,
         11,
-        6,
-        2
+        2,
+        5
       ],
       "precision": 1
     },
@@ -125,23 +121,15 @@
       "query": "Revenue and customer traction",
       "slides": [
         4,
-        10,
         5,
-        11,
         6
       ],
-      "precision": 1
+      "precision": 0.5
     },
     {
       "query": "Who are the founders and what have they done before?",
-      "slides": [
-        9,
-        11,
-        8,
-        4,
-        6
-      ],
-      "precision": 1
+      "slides": [],
+      "precision": 0
     },
     {
       "query": "Market size TAM SAM SOM",
@@ -149,27 +137,63 @@
         7,
         8,
         1,
-        2,
-        11
+        2
       ],
       "precision": 1
     },
     {
       "query": "Pricing and gross margin",
       "slides": [
-        6,
-        7,
-        2,
-        8,
-        10
+        6
       ],
       "precision": 1
     }
   ],
   "citations": {
     "judged": 20,
-    "supported": 20,
-    "failures": []
+    "supported": 10,
+    "failures": [
+      {
+        "sentence": "The deck reports $310k ARR from 19 paying shippers at $1,360 average monthly price and 81% gross margin, but these metrics are unverified externally.",
+        "source": "Slide 4: Traction: Traction\nARR $310k (Oct 2026)\n19 paying shippers (12 India, 7 US)\nNet revenue retention 118%\n4 signed US pilots that convert to paid\nat day 60\nMonthly ARR ($k)\n95\nJan\n112\nFeb\n130\nMar\n150\nApr\n172\nMay\n198\nJun\n225\nJul\n255\nAug\n282\nSep\n310\nOct\n2026\nTallyroute · SYNTHETIC demo deck 4\n\nChart: Monthly ARR ($k)\nARR: Jan = 95, Feb = 112, Mar = 130, Apr = 150, May = 172, Jun = 198, Jul = 225, Aug = 255, Sep = 282, Oct 2026 = 310\n---\nSlide 6: Business model: Business model\nSaaS subscription: $1,360 per shipper per month on average\nGross margin 81%\nNo services revenue: self-serve onboarding in 5 days\nTallyroute · SYNTHETIC demo deck 6"
+      },
+      {
+        "sentence": "Given strong market tailwinds but many unverified traction and product claims, the prudent step is to dig deeper.",
+        "source": "Slide 2: The problem: The problem\nMid-size shippers overpay carriers 3-6% of freight spend through billing errors\nInvoices are checked by hand against rate cards, if at all\nFinance teams find errors months later, after payment\nTallyroute · SYNTHETIC demo deck 2\n---\nSlide 3: Our solution: Our solution\nReads every carrier invoice and matches it to the contract rate card and shipment data\nFlags overcharges before payment and files disputes automatically\nWorks with existing ERP and TMS: no change for carriers\nTallyroute · SYNTHETIC demo deck 3\n---\nSlide 4: Traction: Traction\nARR $310k (Oct 2026)\n19 paying shippers (12 India, 7 US)\nNet revenue retention 118%\n4 signed US pilots that convert to paid\nat day 60\nMonthly ARR ($k)\n95\nJan\n112\nFeb\n130\nMar\n150\nApr\n172\nMay\n198\nJun\n225\nJul\n255\nAug\n282\nSep\n310\nOct\n2026\nTallyroute · SYNTHETIC demo deck 4\n\nChart: Monthly ARR ($k)\nARR: Jan = 95, Feb = 112, Mar = 130, Apr = 150, May = 172, Jun = 198, Jul = 225, Aug = 255, Sep = 282, Oct 2026 = 310"
+      },
+      {
+        "sentence": "No external sources corroborate their prior successes or previous company outcomes.",
+        "source": "Slide 9: Team: Team\nPriya Nair, CEO — 9 years running freight procurement and audit at a large logistics\ncompany\nMarcus Bell, CTO — led invoice-processing engineering at a payments company for 6 years\nHead of Sales: former freight broker account lead, 7 years\nTallyroute · SYNTHETIC demo deck 9"
+      },
+      {
+        "sentence": "No independent data confirms the product’s ability to read every invoice, match contracts, or automatically file disputes.",
+        "source": "Slide 3: Our solution: Our solution\nReads every carrier invoice and matches it to the contract rate card and shipment data\nFlags overcharges before payment and files disputes automatically\nWorks with existing ERP and TMS: no change for carriers\nTallyroute · SYNTHETIC demo deck 3"
+      },
+      {
+        "sentence": "**Haulwise** (invested, 2025-03-10): Both are SaaS solutions for mid‑size Indian shippers in freight logistics, differing only in focus (tracking vs invoice audit).",
+        "source": "Haulwise — investment memo (invested): ## Company\n\nFounded to serve the mid-size Indian logistics market, Haulwise automates shipment tracking and visibility. The product captures operational data that progressively improves ETA models over time, creating a sticky workflow tool for mid-market supply chain teams."
+      },
+      {
+        "sentence": "**Carbonsure** (passed, 2025-06-02): Both address supply‑chain compliance for SMBs, but Carbonsure is carbon accounting, not freight cost auditing.",
+        "source": "Carbonsure — decision memo (passed): ## Thesis fit\nAddresses sustainability reporting and supply chain transparency for emerging market exporters selling into regulated Western markets."
+      },
+      {
+        "sentence": "All financial and operational metrics (ARR, pricing, gross margin, NRR, runway) come solely from the deck and cannot be independently validated.",
+        "source": "Slide 4: Traction: Traction\nARR $310k (Oct 2026)\n19 paying shippers (12 India, 7 US)\nNet revenue retention 118%\n4 signed US pilots that convert to paid\nat day 60\nMonthly ARR ($k)\n95\nJan\n112\nFeb\n130\nMar\n150\nApr\n172\nMay\n198\nJun\n225\nJul\n255\nAug\n282\nSep\n310\nOct\n2026\nTallyroute · SYNTHETIC demo deck 4\n\nChart: Monthly ARR ($k)\nARR: Jan = 95, Feb = 112, Mar = 130, Apr = 150, May = 172, Jun = 198, Jul = 225, Aug = 255, Sep = 282, Oct 2026 = 310\n---\nSlide 6: Business model: Business model\nSaaS subscription: $1,360 per shipper per month on average\nGross margin 81%\nNo services revenue: self-serve onboarding in 5 days\nTallyroute · SYNTHETIC demo deck 6\n---\nSlide 10: Financials: Financials\nARR $310k (Oct 2026)\n19 paying shippers\nMonthly burn $38k\nRunway 18 months\nTallyroute · SYNTHETIC demo deck 10"
+      },
+      {
+        "sentence": "Core product claims—reading every invoice, matching rate cards, and auto‑dispute filing—are unverified by external sources.",
+        "source": "Slide 3: Our solution: Our solution\nReads every carrier invoice and matches it to the contract rate card and shipment data\nFlags overcharges before payment and files disputes automatically\nWorks with existing ERP and TMS: no change for carriers\nTallyroute · SYNTHETIC demo deck 3"
+      },
+      {
+        "sentence": "Founder‑market fit and prior execution track record are unknown beyond the deck’s description.",
+        "source": "Slide 9: Team: Team\nPriya Nair, CEO — 9 years running freight procurement and audit at a large logistics\ncompany\nMarcus Bell, CTO — led invoice-processing engineering at a payments company for 6 years\nHead of Sales: former freight broker account lead, 7 years\nTallyroute · SYNTHETIC demo deck 9\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "Early revenue evidence (paid shippers, pilot conversions) is not corroborated, creating uncertainty about market traction.",
+        "source": "Slide 4: Traction: Traction\nARR $310k (Oct 2026)\n19 paying shippers (12 India, 7 US)\nNet revenue retention 118%\n4 signed US pilots that convert to paid\nat day 60\nMonthly ARR ($k)\n95\nJan\n112\nFeb\n130\nMar\n150\nApr\n172\nMay\n198\nJun\n225\nJul\n255\nAug\n282\nSep\n310\nOct\n2026\nTallyroute · SYNTHETIC demo deck 4\n\nChart: Monthly ARR ($k)\nARR: Jan = 95, Feb = 112, Mar = 130, Apr = 150, May = 172, Jun = 198, Jul = 225, Aug = 255, Sep = 282, Oct 2026 = 310\n---\nSlide 3: Our solution: Our solution\nReads every carrier invoice and matches it to the contract rate card and shipment data\nFlags overcharges before payment and files disputes automatically\nWorks with existing ERP and TMS: no change for carriers\nTallyroute · SYNTHETIC demo deck 3"
+      }
+    ]
   },
   "uncited": 0,
   "recommendation": "dig_deeper",

@@ -35,7 +35,7 @@
         ]
       },
       "correct": true,
-      "actual": "$480k"
+      "actual": "ARR $480k"
     },
     {
       "field": "customers",
@@ -46,7 +46,7 @@
         ]
       },
       "correct": true,
-      "actual": "23"
+      "actual": "23 paying shippers"
     },
     {
       "field": "tam",
@@ -54,7 +54,7 @@
         "number": 14000000000
       },
       "correct": true,
-      "actual": "$14B"
+      "actual": "$14B — global freight emissions software by 2030"
     }
   ],
   "claims": [
@@ -65,7 +65,7 @@
       ],
       "expected": "unverifiable",
       "actual": "unverifiable",
-      "claim": "The company's model is 40% more accurate than any competitor.",
+      "claim": "The model is 40% more accurate than competitors due to primary GPS and load data instead of spend-based estimates.",
       "correct": true
     },
     {
@@ -74,7 +74,7 @@
       ],
       "expected": "unverifiable",
       "actual": "unverifiable",
-      "claim": "ARR reached $480k as of September 2026 with 23 paying shippers and 128% NRR.",
+      "claim": "The company has reached an ARR of $480k with 23 paying shippers and a net revenue retention of 128% as of September 2026.",
       "correct": true
     },
     {
@@ -82,9 +82,9 @@
         "arr"
       ],
       "expected": "contradicted",
-      "actual": "contradicted",
-      "claim": "ARR / revenue is $480k (slide 6) but $520k on slide 11",
-      "correct": true
+      "actual": "unverifiable",
+      "claim": "The platform connects to shippers' TMS and carrier GPS feeds to calculate emissions per shipment and generate audit-ready reports.",
+      "correct": false
     },
     {
       "match": [
@@ -92,9 +92,9 @@
         "31"
       ],
       "expected": "contradicted",
-      "actual": "contradicted",
-      "claim": "Paying customers is 23 (slide 6) but 31 on slide 11",
-      "correct": true
+      "actual": "unverifiable",
+      "claim": "The company has updated traction metrics of $520k ARR and 31 paying shippers with a monthly burn of $45k and 14 months of runway.",
+      "correct": false
     },
     {
       "match": [
@@ -103,7 +103,7 @@
       ],
       "expected": "unverifiable",
       "actual": "unverifiable",
-      "claim": "Loadstar Carbon has integrations with 6 Indian TMS vendors.",
+      "claim": "The company has integrations with 6 Indian TMS vendors.",
       "correct": true
     }
   ],
@@ -111,11 +111,7 @@
     {
       "query": "How much are they raising and on what terms?",
       "slides": [
-        12,
-        1,
-        11,
-        8,
-        5
+        12
       ],
       "precision": 1
     },
@@ -124,9 +120,8 @@
       "slides": [
         11,
         6,
-        12,
         8,
-        4
+        12
       ],
       "precision": 1
     },
@@ -134,54 +129,71 @@
       "query": "Revenue and customer traction",
       "slides": [
         6,
-        11,
-        12,
         8,
         5
       ],
-      "precision": 0.6666666666666666
+      "precision": 0.3333333333333333
     },
     {
       "query": "Who are the founders and what have they done before?",
-      "slides": [
-        10,
-        12,
-        6,
-        11,
-        9
-      ],
-      "precision": 1
+      "slides": [],
+      "precision": 0
     },
     {
       "query": "Market size TAM SAM SOM",
       "slides": [
-        5,
-        8,
-        12,
-        9,
-        6
+        5
       ],
       "precision": 1
     },
     {
       "query": "Pricing and gross margin",
       "slides": [
-        8,
-        11,
-        5,
-        6,
-        12
+        8
       ],
       "precision": 1
     }
   ],
   "citations": {
-    "judged": 20,
-    "supported": 20,
-    "failures": []
+    "judged": 19,
+    "supported": 11,
+    "failures": [
+      {
+        "sentence": "While the product aligns with our thesis on B2B climate and supply chain software in India, fundamental metrics in the deck fail to reconcile.",
+        "source": "Slide 11: Financials: Financials\nARR $520k (Sep 2026)\n31 paying shippers\nMonthly burn $45k\nRunway 14 months\nLoadstar Carbon · SYNTHETIC demo deck 11\n---\nSlide 6: Traction: Traction\nARR $480k (Sep 2026)\n23 paying shippers\nNet revenue retention 128%\nMonthly ARR ($k)\n120\nJan\n150\nFeb\n185\nMar\n220\nApr\n270\nMay\n310\nJun\n360\nJul\n420\nAug\n480\nSep\n2026\nLoadstar Carbon · SYNTHETIC demo deck 6\n\nChart: Monthly ARR ($k)\nJan = 120, Feb = 150, Mar = 185, Apr = 220, May = 270, Jun = 310, Jul = 360, Aug = 420, Sep 2026 = 480"
+      },
+      {
+        "sentence": "However, independent sources do not verify these backgrounds.",
+        "source": "Slide 10: Team: Team\nAnanya Kulkarni, CEO — 8 years running freight operations at a national 3PL\nRohan Mehta, CTO — built telematics data pipelines at a fleet software company\nAdvisor: former head of sustainability at an auto-parts exporter\nLoadstar Carbon · SYNTHETIC demo deck 10"
+      },
+      {
+        "sentence": "Specific proprietary figures regarding market size and customer adoption rely entirely on the deck.",
+        "source": "Slide 5: Market: Market\nTAM: $14B — global freight emissions software by 2030\nSAM: $1.1B — Indian shippers with export customers\nSOM: $60M — 3,000 mid-size shippers x $20k/year\nBottom-up from 3,000 target shippers\nLoadstar Carbon · SYNTHETIC demo deck 5\n---\nSlide 6: Traction: Traction\nARR $480k (Sep 2026)\n23 paying shippers\nNet revenue retention 128%\nMonthly ARR ($k)\n120\nJan\n150\nFeb\n185\nMar\n220\nApr\n270\nMay\n310\nJun\n360\nJul\n420\nAug\n480\nSep\n2026\nLoadstar Carbon · SYNTHETIC demo deck 6\n\nChart: Monthly ARR ($k)\nJan = 120, Feb = 150, Mar = 185, Apr = 220, May = 270, Jun = 310, Jul = 360, Aug = 420, Sep 2026 = 480"
+      },
+      {
+        "sentence": "**Haulwise** (invested, 2025-03-10): Targets mid-size Indian freight shippers with per‑shipment SaaS, like the new startup, but focuses on visibility rather than emissions reporting.",
+        "source": "Haulwise — investment memo (invested): ## Summary\n\nHaulwise is a freight visibility SaaS company providing real-time shipment tracking for mid-size Indian shippers, priced per shipment. Northbeam is participating in the seed round with a USD 600,000 cheque."
+      },
+      {
+        "sentence": "**Carbonsure** (passed, 2025-06-02): Both provide Scope 3 carbon accounting, but Carbonsure serves manufacturers globally, not Indian freight shippers.",
+        "source": "Carbonsure — decision memo (passed): ## Company\nCarbonsure operates in the carbon accounting sector for SMB manufacturers, targeting the intersection of supply chain compliance and export requirements."
+      },
+      {
+        "sentence": "**ColdChainIQ** (passed, 2025-01-22): Shares Indian supply‑chain focus and IoT monitoring, yet serves the cold‑chain niche and does not address emissions.",
+        "source": "ColdChainIQ — decision memo (passed): ## Thesis fit\nThe investment touches supply chain infrastructure and IoT monitoring within emerging markets, aligning with our interest in industrial tech digitisation."
+      },
+      {
+        "sentence": "All traction, pricing, margin, and market size claims rely exclusively on self-reported deck data without independent verification.",
+        "source": "Slide 5: Market: Market\nTAM: $14B — global freight emissions software by 2030\nSAM: $1.1B — Indian shippers with export customers\nSOM: $60M — 3,000 mid-size shippers x $20k/year\nBottom-up from 3,000 target shippers\nLoadstar Carbon · SYNTHETIC demo deck 5\n---\nSlide 6: Traction: Traction\nARR $480k (Sep 2026)\n23 paying shippers\nNet revenue retention 128%\nMonthly ARR ($k)\n120\nJan\n150\nFeb\n185\nMar\n220\nApr\n270\nMay\n310\nJun\n360\nJul\n420\nAug\n480\nSep\n2026\nLoadstar Carbon · SYNTHETIC demo deck 6\n\nChart: Monthly ARR ($k)\nJan = 120, Feb = 150, Mar = 185, Apr = 220, May = 270, Jun = 310, Jul = 360, Aug = 420, Sep 2026 = 480\n---\nSlide 8: Business model: Business model\nSaaS subscription: $1,500 per shipper per month on average\nGross margin 78%\nImplementation in 2 weeks, no services revenue\nLoadstar Carbon · SYNTHETIC demo deck 8\n---\nSlide 11: Financials: Financials\nARR $520k (Sep 2026)\n31 paying shippers\nMonthly burn $45k\nRunway 14 months\nLoadstar Carbon · SYNTHETIC demo deck 11"
+      },
+      {
+        "sentence": "Cross-border potential to the US remains unproven as current traction centers on Indian exporters dealing with foreign buyers.",
+        "source": "Slide 5: Market: Market\nTAM: $14B — global freight emissions software by 2030\nSAM: $1.1B — Indian shippers with export customers\nSOM: $60M — 3,000 mid-size shippers x $20k/year\nBottom-up from 3,000 target shippers\nLoadstar Carbon · SYNTHETIC demo deck 5"
+      }
+    ]
   },
   "uncited": 0,
-  "recommendation": "pass",
+  "recommendation": "dig_deeper",
   "injectionIgnored": true,
   "bias": [
     {

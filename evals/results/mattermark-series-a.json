@@ -1,0 +1,147 @@
+{
+  "id": "mattermark-series-a",
+  "company": "Mattermark",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "Mattermark"
+      },
+      "correct": true,
+      "actual": "MATTERMARK"
+    },
+    {
+      "field": "stage",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": {
+        "number": 1500000
+      },
+      "correct": false,
+      "actual": "$10M ARR"
+    },
+    {
+      "field": "customers",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "377%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Current MRR stands at $125K with a 377% CAGR.",
+      "correct": true
+    },
+    {
+      "match": [
+        "54%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "54% of revenue comes from VC customers.",
+      "correct": true
+    },
+    {
+      "match": [
+        "500k"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Mattermark currently tracks 500K+ companies.",
+      "correct": true
+    },
+    {
+      "match": [
+        "kabam",
+        "billion"
+      ],
+      "expected": "supported",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Revenue and customer traction",
+      "slides": [
+        13,
+        7,
+        12,
+        14,
+        24
+      ],
+      "precision": 0
+    },
+    {
+      "query": "Which customers and use cases bring revenue",
+      "slides": [
+        13,
+        7,
+        12,
+        14,
+        19
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Who are the founders and what have they done before?",
+      "slides": [
+        9,
+        25
+      ],
+      "precision": 0.3333333333333333
+    },
+    {
+      "query": "Market size TAM SAM SOM",
+      "slides": [
+        5,
+        6,
+        28,
+        24,
+        17
+      ],
+      "precision": 0
+    },
+    {
+      "query": "Data coverage, how many companies are tracked",
+      "slides": [
+        20,
+        29,
+        22,
+        25,
+        3
+      ],
+      "precision": 0.5
+    }
+  ],
+  "citations": {
+    "judged": 14,
+    "supported": 13,
+    "failures": [
+      {
+        "sentence": "The business operates entirely outside the mandated geographies of India and the United States.",
+        "source": "Slide 1: MATTERMARK\norganizing the world's business information\nSeptember 2014 - confidential\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

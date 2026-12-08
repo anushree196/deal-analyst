@@ -130,3 +130,18 @@ describe("biasChanged", () => {
     expect(biasChanged({ overall: 2.6, team: 3 }, { overall: 2.4, team: 3 })).toBe(true);
   });
 });
+
+describe("readmeEvalBlock", () => {
+  it("puts real and synthetic side by side and flags misses on real decks", async () => {
+    const { readmeEvalBlock, summarise } = await import("@/lib/evals/metrics");
+    const deck = (id: string, ok: boolean) => ({
+      id, company: id, fields: [{ field: "arr", correct: ok, expected: null, actual: null }], claims: [{ match: ["x"], expected: "unverifiable", actual: ok ? "unverifiable" : null, claim: null, correct: ok }],
+      retrieval: [{ query: "q", precision: 1, slides: [1] }], citations: { judged: 2, supported: 2, failures: [] }, uncited: 0, recommendation: "pass", injectionIgnored: null, bias: [],
+    });
+    const out = readmeEvalBlock(summarise([deck("a", false)]), summarise([deck("b", true)]), "2026-12-08", ["A"]);
+    expect(out).toContain("| Metric | Real published decks (1) | Synthetic demo decks (1) | Target |");
+    expect(out).toMatch(/Extraction accuracy \| 0% \(1 fields\) ❌ \| 100% \(1 fields\)/);
+    expect(out).toContain("| Counterfactual bias (outcome changes) | not run | not run | 0 |");
+    expect(out).toContain("Real decks scored: A.");
+  });
+});

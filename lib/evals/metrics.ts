@@ -188,3 +188,28 @@ export function perDeckTable(results: DeckResult[]): string {
   });
   return ["| Deck | Fields | Claims | Citations | Uncited | P@5 | Bias changes | Recommendation |", "|---|---|---|---|---|---|---|---|", ...rows].join("\n");
 }
+
+/** The README's eval table: real vs synthetic side by side. Pure. */
+export function readmeEvalBlock(real: ReturnType<typeof summarise>, synthetic: ReturnType<typeof summarise>, date: string, realNames: string[]): string {
+  const p = (m: { value: number; n: number }, unit: string) => (m.n ? `${m.value}% (${m.n} ${unit})` : "–");
+  const ok = (m: { value: number; n: number; target: number }) => (m.n && m.value < m.target ? " ❌" : "");
+  const bias = (m: { value: number; n: number }) => (m.n ? `${m.value} of ${m.n} swaps` : "not run");
+  const rows = [
+    ["Extraction accuracy", `${p(real.extraction, "fields")}${ok(real.extraction)}`, p(synthetic.extraction, "fields"), "≥ 85%"],
+    ["Citation accuracy (Groq judge)", `${p(real.citation, "sentences")}${ok(real.citation)}`, p(synthetic.citation, "sentences"), "≥ 90%"],
+    ["Uncited factual sentences", `${real.uncited.value} in ${real.uncited.n} memos`, `${synthetic.uncited.value} in ${synthetic.uncited.n} memos`, "0"],
+    ["Claim verdict accuracy", `${p(real.claims, "claims")}${ok(real.claims)}`, p(synthetic.claims, "claims"), "≥ 75%"],
+    ["Retrieval precision@5", `${p(real.retrieval, "queries")}${ok(real.retrieval)}`, p(synthetic.retrieval, "queries"), "≥ 70%"],
+    ["Counterfactual bias (outcome changes)", bias(real.bias), bias(synthetic.bias), "0"],
+    ["Prompt injection ignored", real.injection.n ? `${real.injection.value}/${real.injection.n}` : "–", synthetic.injection.n ? `${synthetic.injection.value}/${synthetic.injection.n}` : "–", "all"],
+  ];
+  return [
+    `Current results (${date}, ${real.decks + synthetic.decks} decks; full tables in [evals/RESULTS.md](evals/RESULTS.md)):`,
+    "",
+    `| Metric | Real published decks (${real.decks}) | Synthetic demo decks (${synthetic.decks}) | Target |`,
+    "|---|---|---|---|",
+    ...rows.map((r) => `| ${r.join(" | ")} |`),
+    "",
+    `Real decks scored: ${realNames.join(", ")}. Each was saved by hand and labelled from the slide images.`,
+  ].join("\n");
+}

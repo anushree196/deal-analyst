@@ -1,0 +1,166 @@
+{
+  "id": "moz-series-b",
+  "company": "Moz (SEOmoz)",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "SEOmoz"
+      },
+      "correct": true,
+      "actual": "SEOMOZ"
+    },
+    {
+      "field": "stage",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "round_size",
+      "expected": {
+        "number": 20000000,
+        "alt": [
+          22500000,
+          25000000
+        ]
+      },
+      "correct": true,
+      "actual": "$20-$25 Million"
+    },
+    {
+      "field": "arr",
+      "expected": {
+        "number": 10800000
+      },
+      "correct": true,
+      "actual": "$10.8 million"
+    },
+    {
+      "field": "customers",
+      "expected": {
+        "number": 13500
+      },
+      "correct": true,
+      "actual": "13,500"
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "57%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Approximately 57% of free trials convert to paid, and the churn rate in the first 2 paid months is ~25%.",
+      "correct": true
+    },
+    {
+      "match": [
+        "82%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Gross margins are ~82% with an estimated net profit in 2011 of ~$1 million.",
+      "correct": true
+    },
+    {
+      "match": [
+        "1.1"
+      ],
+      "expected": "supported",
+      "actual": "unverifiable",
+      "claim": "SEOmoz took an investment of $1.1M from Ignition Partners & Curious Office in November 2007.",
+      "correct": false
+    },
+    {
+      "match": [
+        "13,500"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Current Revenue Run Rate as of June is ~$10.8 million with ~13,500 PRO subscribers.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Revenue and customer traction",
+      "slides": [
+        20,
+        3,
+        18,
+        17,
+        16
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Unit economics, churn, LTV and CAC",
+      "slides": [
+        21
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "How much are they raising and on what terms?",
+      "slides": [
+        23,
+        25,
+        22,
+        3,
+        29
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Key business risks",
+      "slides": [
+        24,
+        2,
+        16
+      ],
+      "precision": 0
+    },
+    {
+      "query": "Use of funds",
+      "slides": [
+        29,
+        16,
+        18,
+        30,
+        32
+      ],
+      "precision": 0
+    },
+    {
+      "query": "Company history and previous funding",
+      "slides": [
+        2,
+        29,
+        3,
+        6,
+        10
+      ],
+      "precision": 0.5
+    }
+  ],
+  "citations": {
+    "judged": 15,
+    "supported": 13,
+    "failures": [
+      {
+        "sentence": "The company operates entirely in digital marketing and search engine optimization software, which fails the fund's mandated sector focus on climate and supply chain software.",
+        "source": "Northbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "The target geography is the United States, missing the fund's geo requirements of India or the United States combined with cross-border potential.",
+        "source": "Northbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

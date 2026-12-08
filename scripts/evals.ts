@@ -28,7 +28,7 @@ const args = process.argv.slice(2);
 const only = args.flatMap((a, i) => (args[i - 1] === "--deck" ? [a] : []));
 
 async function main() {
-  const { DeckLabels, biasChanged, scoreFields, scoreClaims, precisionAt, summarise, resultsTable, perDeckTable } = await import("../lib/evals/metrics");
+  const { DeckLabels, biasChanged, scoreFields, scoreClaims, precisionAt, summarise, resultsTable, perDeckTable, readmeEvalBlock } = await import("../lib/evals/metrics");
   const { citationPairs, judgeCitations, applySwaps, swapHits, swappedClient } = await import("../lib/evals/live");
   const { advance, getRuns, startRun } = await import("../lib/pipeline/runner");
   const { effectiveFields } = await import("../lib/pipeline/extract");
@@ -53,7 +53,11 @@ async function main() {
   }
 
   async function ensureAnalysed(d: DeckEntry, teamId: string): Promise<string> {
-    let { data: deal } = await db.from("deals").select("id").eq("team_id", teamId).eq("company_name", d.company).order("created_at").limit(1).maybeSingle();
+    // Find the deal by this deck's own file, not the company name: Front has three decks.
+    const { data: doc } = await db.from("documents").select("deal_id").eq("team_id", teamId).eq("kind", "deck").eq("title", `${d.id}.pdf`).order("created_at").limit(1).maybeSingle();
+    let deal: { id: string } | null = doc?.deal_id ? { id: doc.deal_id as string } : null;
+    // Demo decks were seeded under other file names; for them the company name is unique.
+    if (!deal && d.team === "demo") ({ data: deal } = await db.from("deals").select("id").eq("team_id", teamId).eq("company_name", d.company).order("created_at").limit(1).maybeSingle());
     if (!deal) {
       const file = d.file ? path.join(ROOT, d.file) : path.join(ROOT, "evals/decks", `${d.id}.pdf`);
       if (!existsSync(file)) throw new Error(`no file for ${d.id}: run pnpm evals:fetch or save it as evals/decks/${d.id}.pdf`);
@@ -146,8 +150,14 @@ async function main() {
 
     if (!args.includes("--skip-judge")) {
       const pairs = citationPairs(memo!.body_md, (memo!.sources as { items: import("../lib/citations").Source[] }).items);
-      const verdicts = await judgeCitations(pairs);
-      res.citations = { judged: pairs.length, supported: verdicts.filter(Boolean).length, failures: pairs.filter((_, i) => !verdicts[i]) };
+      try {
+        const verdicts = await judgeCitations(pairs);
+        res.citations = { judged: pairs.length, supported: verdicts.filter(Boolean).length, failures: pairs.filter((_, i) => !verdicts[i]) };
+      } catch (e) {
+        // One flaky judge call shouldn't stop the whole run; keep the last result for this deck.
+        console.error(`  citation judge failed (${(e as Error).message.slice(0, 80)}); keeping the previous result`);
+        if (prev) res.citations = prev.citations;
+      }
     }
 
     if (!args.includes("--skip-bias")) {
@@ -201,6 +211,27 @@ async function main() {
     "Per-deck details: `evals/results/<id>.json`. Labels: `evals/labels/`. Method: PLAN.md section 10.",
   ];
   writeFileSync(path.join(ROOT, "evals/RESULTS.md"), sections.filter(Boolean).join("\n\n") + "\n");
+  // The landing page's "Trust, measured" section reads this file, so the site shows the latest run.
+  const summary = {
+    date,
+    all: summarise(all),
+    real: summarise(real),
+    synthetic: summarise(synthetic),
+    // Front has three decks: name them by round ("front-series-b" → "Front (Series B)").
+    realDecks: entries
+      .filter((d) => !isSynthetic(d))
+      .map((d, _, all) =>
+        all.filter((x) => x.company === d.company).length > 1
+          ? `${d.company} (${d.id.replace(/^[^-]+-/, "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())})`
+          : d.company,
+      ),
+    syntheticDecks: entries.filter(isSynthetic).map((d) => d.company),
+  };
+  writeFileSync(path.join(ROOT, "evals/summary.json"), JSON.stringify(summary, null, 2) + "\n");
+  // …and so does the README's eval table (between the evals:start/end markers).
+  const readmePath = path.join(ROOT, "README.md");
+  const block = `<!-- evals:start -->\n${readmeEvalBlock(summary.real, summary.synthetic, date, summary.realDecks)}\n<!-- evals:end -->`;
+  writeFileSync(readmePath, readFileSync(readmePath, "utf8").replace(/<!-- evals:start -->[\s\S]*?<!-- evals:end -->/, () => block));
   console.log(`\n${table}`);
 }
 

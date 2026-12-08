@@ -35,11 +35,27 @@ export function citationPairs(body: string, sources: Source[], max = 20): Array<
 }
 
 export async function judgeCitations(pairs: Array<{ sentence: string; source: string }>): Promise<boolean[]> {
-  if (!pairs.length) return [];
+  const out: boolean[] = [];
+  // Small batches: Groq's JSON mode sometimes rejects a long answer ("Failed to validate JSON").
+  for (let start = 0; start < pairs.length; start += JUDGE_BATCH) {
+    out.push(...(await judgeBatch(pairs.slice(start, start + JUDGE_BATCH))));
+  }
+  return out;
+}
+
+const JUDGE_BATCH = 8;
+
+async function judgeBatch(pairs: Array<{ sentence: string; source: string }>): Promise<boolean[]> {
   const prompt = pairs.map((p, i) => `<item id="C${i + 1}">\nSENTENCE: ${p.sentence}\n<source>\n${p.source}\n</source>\n</item>`).join("\n");
-  const { data } = await generateJSON({ provider: "groq", system: JUDGE_SYSTEM, prompt, schema: JudgeSchema, schemaName: "judge", maxTokens: 1500, temperature: 0 });
-  const byId = new Map(data.results.map((r) => [r.id.trim().toUpperCase(), r.supported]));
-  return pairs.map((_, i) => byId.get(`C${i + 1}`) ?? false);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const { data } = await generateJSON({ provider: "groq", system: JUDGE_SYSTEM, prompt, schema: JudgeSchema, schemaName: "judge", maxTokens: 1500, temperature: 0 });
+      const byId = new Map(data.results.map((r) => [r.id.trim().toUpperCase(), r.supported]));
+      return pairs.map((_, i) => byId.get(`C${i + 1}`) ?? false);
+    } catch (e) {
+      if (attempt >= 2) throw e;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- counterfactual swaps

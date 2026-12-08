@@ -1,0 +1,157 @@
+{
+  "id": "alan-series-a",
+  "company": "Alan",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "Alan"
+      },
+      "correct": true,
+      "actual": "Alan"
+    },
+    {
+      "field": "stage",
+      "expected": {
+        "text": "Series A"
+      },
+      "correct": true,
+      "actual": "Series A"
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "customers",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "tam",
+      "expected": {
+        "number": 36000000000
+      },
+      "correct": true,
+      "actual": "€36bn"
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "12m"
+      ],
+      "expected": "supported",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    },
+    {
+      "match": [
+        "8 months"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Secured an insurance licence in less than 8 months.",
+      "correct": true
+    },
+    {
+      "match": [
+        "0€"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Customer Acquisition Cost was approximately €0 on the first 6 months of operations.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Who are the founders and what have they done before?",
+      "slides": [
+        32,
+        31,
+        37
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Market size TAM SAM SOM",
+      "slides": [
+        16,
+        18,
+        17,
+        26,
+        15
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Previous funding rounds and investors",
+      "slides": [
+        37,
+        1
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Pricing and the product offer",
+      "slides": [
+        36,
+        5,
+        39,
+        31,
+        35
+      ],
+      "precision": 0
+    },
+    {
+      "query": "Customer acquisition channels",
+      "slides": [
+        25,
+        35,
+        13,
+        29,
+        24
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Why are they raising and what will the money do?",
+      "slides": [
+        4,
+        16,
+        17,
+        37
+      ],
+      "precision": 1
+    }
+  ],
+  "citations": {
+    "judged": 20,
+    "supported": 18,
+    "failures": [
+      {
+        "sentence": "No one on the team has prior insurance background explicitly noted in the checked sources, and dedicated enterprise healthcare sales leadership is not explicit.",
+        "source": "Slide 31: A leading product and engineering team building insurance: A leading product and engineering team building insurance\nSerial entrepreneurs founders\nCEO founded and exited with Expliseat (world's lightest aircraft seat).\nCTO worked at Facebook, Instagram &\nTwitter\nTop-level Engineering and\nDesign team\nSenior software engineers and designers\nfrom Facebook, Withings, Mixpanel,\nBlablacar, Square...\nExpertise in Insurance\nA total of 40+ years of experience\nin Insurance (AXA, Generali, ACPR)\n31"
+      },
+      {
+        "sentence": "The deck presents contradictory pricing figures, listing conflicting rates on the same slide.",
+        "source": "Slide 9: A great health plan at a great price: A great health plan at a great price\n\nWe are complementary to the Social Security system, which covers 75% of the average cost. We cover the remaining part.\n\nWe are covering primary care: GPs and specialists\n\nWe cover dental care: visits to dentist, crowns, implants...\n\nWe cover all hospital care charges (except in some private clinics) and a large part of extra fees.\n\nWe cover glasses, contact lenses, and refractive surgery!\n\nFor adults...\nAverage age of employees | Monthly fee per employee\nLess than 36 y.o | 50€\n36 to 45 y.o | 65€\n\n...and for children!\n40€ for childs per month\n\nLearn more about our health plan\n\n9\n\nTable: For adults...\nAverage age of employees | Monthly fee per employee\nLes"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

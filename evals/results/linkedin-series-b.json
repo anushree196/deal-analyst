@@ -1,0 +1,164 @@
+{
+  "id": "linkedin-series-b",
+  "company": "LinkedIn",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "LinkedIn"
+      },
+      "correct": true,
+      "actual": "LinkedIn"
+    },
+    {
+      "field": "stage",
+      "expected": {
+        "text": "Series B"
+      },
+      "correct": true,
+      "actual": "Series B"
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "customers",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "4.7"
+      ],
+      "expected": "supported",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    },
+    {
+      "match": [
+        "930k"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "LinkedIn has 930K+ white-collar registered users and a 29K+ weekly user growth rate.",
+      "correct": true
+    },
+    {
+      "match": [
+        "73%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "LinkedIn's share has increased from 54% 6 months ago to 73% today.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Who are the founders and what have they done before?",
+      "slides": [
+        36,
+        29,
+        29,
+        35
+      ],
+      "precision": 0
+    },
+    {
+      "query": "User growth and traction",
+      "slides": [
+        15,
+        29,
+        30,
+        17,
+        29
+      ],
+      "precision": 0
+    },
+    {
+      "query": "Competitors and market share",
+      "slides": [
+        28,
+        13,
+        14,
+        25,
+        30
+      ],
+      "precision": 0.6666666666666666
+    },
+    {
+      "query": "Pricing and revenue model",
+      "slides": [
+        31,
+        32,
+        21,
+        22,
+        20
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Financial projections",
+      "slides": [
+        34,
+        11,
+        12,
+        18,
+        29
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Board and existing investors",
+      "slides": [
+        36,
+        28,
+        35
+      ],
+      "precision": 1
+    }
+  ],
+  "citations": {
+    "judged": 19,
+    "supported": 14,
+    "failures": [
+      {
+        "sentence": "The company is a Series B professional networking platform operating completely outside the fund mandate of pre-seed and seed B2B software in climate and supply chain across India and the United States.",
+        "source": "Slide 1: LinkedIn\nYour network is bigger than you think\nSeries B\nAugust 2004\nAugust 2004\nCONFIDENTIAL\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "LinkedIn is a 15-month-old professional networking platform seeking a Series B round to expand its search advertising, job listings, and subscription services.",
+        "source": "Slide 1: LinkedIn\nYour network is bigger than you think\nSeries B\nAugust 2004\nAugust 2004\nCONFIDENTIAL\n---\nSlide 3: LinkedIn Is Professional People Search 2.0: LinkedIn\nYour network is bigger than you think\nProfessional people search includes 3 key components\nLinkedIn premium services\n1.\nService providers\nTargeted ads:\nContextual text ads targeted on search terms and profiles\n2.\nJobs\nListings:\nJob listings filtered through each professional's network\n3.\nDeals and\nnetworking\nW\nSubscriptions:\nService extending reach of each professional's network\nAugust 2004\nCONFIDENTIAL\n2\n---\nSlide 15: LinkedIn is the Market Leader: LinkedIn is the Market Leader\nNumbers as of 8/04. Non-LinkedIn numbers are estimates based on best available intelligence.\nInternet Service model\nEnterprise Software model\nSocial focus\nProfessional focus\nfriendster.beta\n~10,500,000 users\n23 months old\nmyspace\na place for friends\n~2,500,000 users\nPlus 10+ \"Friendster clones\"\norkut\n~1,300,000 users\n7 months old\ntribe.net\n~180,000 users\n13 months old\nryze\nBusiness Networking\n~200,000 users\n34 months old\nopenBC\n~60,000 users\n12 months old\nZeroDegrees\nThe People Network Company\n~10,000 users\n~600,000 unique email addresses\n12 months old\nLinkedIn\nYour network is bigger than you think\n900,000+ users\n(29,000+ growth/wk)\n23,000,000+ unique email addr\n---\nSlide 31: Revenue Is Near-Term: LinkedIn Your network is bigger than you think Revenue Is Near-Term Pricing plan (translational) Launch timing LinkedIn Universal Service Remains free (large user base is key revenue-generating asset) Already live 1. InLeads (Search ads) CPC pricing set by free market auction CPM pricing $3-$10 depending on category EOI (lead generation) pricing $25+ 1/05 2. Opportunities (Listings) $79 per listing (remains open for 30 days) Price levels increase post-2005 11/04 3. Network Plus (Subscriptions) $5.95 per month or $59.95 per year Price levels increase post-2005 1/05 August 2004 CONFIDENTIAL 30"
+      },
+      {
+        "sentence": "Independent sources confirm the background of the leadership in building major network effects.",
+        "source": "Medium: # Reid Hoffman’s Network Effect: Why LinkedIn’s Founder Says ‘Your Network Is Your Net Worth’ in the AI Age\n\n![Vihanga Himantha](https://miro.medium.com/v2/resize:fill:64:64/1*KGK5bDSAc8cV8-0DelFXIA.jpeg)\n\n*How the PayPal co-founder turned professional networking into a $26.2 billion empire — and why AI makes your connections more valuable than ever*\n\n**Reid Hoffman has a radical belief:** Your network is bigger than you think. The LinkedIn co-founder and Greylock Partners venture capitalist has built his entire philosophy — and fortune — aroun\n---\nFounder Story: Reid Hoffman of LinkedIn | Frederick AI: ## A Vision Born from Personal Experience\n\nThe idea for LinkedIn was born out of Hoffman's personal observations and experiences in the professional world. He recognized a gap in how professionals connected and shared information online. In December 2002, Hoffman co-founded LinkedIn with two former colleagues from SocialNet and one from Fujitsu.\n\n> \"Most people have had friends, family members, etc., who've died from cancer or had serious cancer problems,\" Hoffman told CNBC. \"If we can make a huge difference on this, and this is the kind of thi"
+      },
+      {
+        "sentence": "Independent sources confirm the long-term value and massive scale potential of professional network effects, though specific market share claims in the deck rely entirely on internal data.",
+        "source": "Medium: # Reid Hoffman’s Network Effect: Why LinkedIn’s Founder Says ‘Your Network Is Your Net Worth’ in the AI Age\n\n![Vihanga Himantha](https://miro.medium.com/v2/resize:fill:64:64/1*KGK5bDSAc8cV8-0DelFXIA.jpeg)\n\n*How the PayPal co-founder turned professional networking into a $26.2 billion empire — and why AI makes your connections more valuable than ever*\n\n**Reid Hoffman has a radical belief:** Your network is bigger than you think. The LinkedIn co-founder and Greylock Partners venture capitalist has built his entire philosophy — and fortune — aroun\n---\nSlide 13: LinkedIn Leads this Market: LinkedIn Leads this Market\nRegistered users of online professional network tools\nFebruary 2004\n(Total = 0.3 Million)\nRyze (32%)\nOpenBC (6%)\nSpoke (5%)\nZeroDegrees (1%)\nAll others (3%)\nLinkedIn (54%)\nNon-LinkedIn numbers are estimates based on best available intelligence\nAugust 2004\nCONFIDENTIAL\n12\n\nChart: Registered users of online professional network tools (%)\nMarket Share: LinkedIn = 54, Ryze = 32, OpenBC = 6, Spoke = 5, ZeroDegrees = 1, All others = 3"
+      },
+      {
+        "sentence": "However, key claims regarding market dominance and user metrics remain unverified by independent sources, leaving the product's true defensibility and traction largely dependent on internal company materials.",
+        "source": "Slide 12: Network Growth: Success: Network Growth: Success\n1,000,000\n900,000\n800,000\n700,000\n600,000\n500,000\n400,000\n300,000\n200,000\n100,000\nActual data, 5/03-present\nGrowth projection (8/03)\n\"LinkedIn has quickly become the Internet's largest online business network.\"\n\"LinkedIn is the most strict about keeping its site solely for professional, business purposes.\"\nForbes\nMarch 2004\nAugust 2004\nCONFIDENTIAL\n11\n---\nSlide 17: Strong Results With Less Than $4 Million Spent: Strong Results With Less Than $4 Million Spent\nLarge user base\n930K+ white-collar registered users\n29K+ weekly user growth rate\n23M+ unique email addresses uploaded\nGroups\n50+ Groups live\n20+ new Groups launch per month\n300+ Groups in pipeline\nHigh-quality users\n22% of users are CxOs/senior execs\n100+ countries\n130+ industries\nDesktop (not promoted)\n6K+ IE toolbar installs\n18K+ Outlook toolbar installs\n2.5M email addresses uploaded via toolbar\nIncreasing usage levels\n20% of old users log in per month\n1M+ user searches per month\n20M+ total member page views per month\nBusiness development\nDirectEmployers Association\nAmerican Express OPEN (at contract)\n10+ new inbound opportunities per week\nAug"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

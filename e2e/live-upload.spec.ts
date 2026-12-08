@@ -56,7 +56,9 @@ test("live upload", async ({ page, baseURL }) => {
     console.log("chat answered");
     expect(errors).toEqual([]);
   } finally {
-    const { data: m } = await admin.from("memberships").select("team_id").eq("user_id", created.user.id);
+    // Only the workspace this user owns. New users are also viewers of the shared demo fund,
+    // and deleting every team they belong to once wiped the demo team.
+    const { data: m } = await admin.from("memberships").select("team_id, teams!inner(is_demo)").eq("user_id", created.user.id).eq("role", "owner").eq("teams.is_demo", false);
     for (const { team_id } of m ?? []) {
       const { data: folders } = await admin.storage.from("uploads").list(team_id);
       for (const f of folders ?? []) {

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Thesis } from "@/lib/schemas/thesis";
 import { adminClient, LIVE } from "./setup";
 
-const DEAL = "3412b776-261c-4c06-b025-c5d471b5d01b";
+const DEAL = "0a25df01-dff0-4516-950d-0c1bcfcd4ccf";
 
 const climateIndia: Thesis = {
   fund_name: "Monsoon Climate Fund",

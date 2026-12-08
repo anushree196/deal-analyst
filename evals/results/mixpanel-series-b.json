@@ -1,0 +1,124 @@
+{
+  "id": "mixpanel-series-b",
+  "company": "Mixpanel",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "Mixpanel"
+      },
+      "correct": true,
+      "actual": "mixpanel"
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "customers",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "405%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Sept, 2011 to 2012 growth rate is 405%.",
+      "correct": true
+    },
+    {
+      "match": [
+        "10.25"
+      ],
+      "expected": "supported",
+      "actual": null,
+      "claim": null,
+      "correct": false
+    },
+    {
+      "match": [
+        "6 months"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Sales payback rate is around 6 months.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Revenue growth over time",
+      "slides": [
+        7,
+        8,
+        10
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Sales metrics, churn and payback",
+      "slides": [
+        8,
+        10,
+        3,
+        4
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Competitors and alternatives",
+      "slides": [
+        11,
+        6,
+        4,
+        1,
+        12
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Previous funding rounds and investors",
+      "slides": [],
+      "precision": 0
+    },
+    {
+      "query": "Marketing spend and lead generation",
+      "slides": [
+        9,
+        8,
+        10,
+        4
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Plans for the money and expansion",
+      "slides": [
+        10
+      ],
+      "precision": 1
+    }
+  ],
+  "citations": {
+    "judged": 16,
+    "supported": 16,
+    "failures": []
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

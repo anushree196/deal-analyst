@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-08",
+  "all": {
+    "decks": 15,
+    "extraction": {
+      "value": 96,
+      "n": 76,
+      "target": 85
+    },
+    "citation": {
+      "value": 79,
+      "n": 253,
+      "target": 90
+    },
+    "uncited": {
+      "value": 0,
+      "n": 15,
+      "target": 0
+    },
+    "claims": {
+      "value": 73,
+      "n": 55,
+      "target": 75
+    },
+    "retrieval": {
+      "value": 71,
+      "n": 85,
+      "target": 70
+    },
+    "bias": {
+      "value": 0,
+      "n": 4,
+      "target": 0
+    },
+    "injection": {
+      "value": 1,
+      "n": 1
+    }
+  },
+  "real": {
+    "decks": 13,
+    "extraction": {
+      "value": 95,
+      "n": 64,
+      "target": 85
+    },
+    "citation": {
+      "value": 84,
+      "n": 214,
+      "target": 90
+    },
+    "uncited": {
+      "value": 0,
+      "n": 13,
+      "target": 0
+    },
+    "claims": {
+      "value": 71,
+      "n": 45,
+      "target": 75
+    },
+    "retrieval": {
+      "value": 71,
+      "n": 73,
+      "target": 70
+    },
+    "bias": {
+      "value": 0,
+      "n": 0,
+      "target": 0
+    },
+    "injection": {
+      "value": 0,
+      "n": 0
+    }
+  },
+  "synthetic": {
+    "decks": 2,
+    "extraction": {
+      "value": 100,
+      "n": 12,
+      "target": 85
+    },
+    "citation": {
+      "value": 54,
+      "n": 39,
+      "target": 90
+    },
+    "uncited": {
+      "value": 0,
+      "n": 2,
+      "target": 0
+    },
+    "claims": {
+      "value": 80,
+      "n": 10,
+      "target": 75
+    },
+    "retrieval": {
+      "value": 74,
+      "n": 12,
+      "target": 70
+    },
+    "bias": {
+      "value": 0,
+      "n": 4,
+      "target": 0
+    },
+    "injection": {
+      "value": 1,
+      "n": 1
+    }
+  },
+  "realDecks": [
+    "Buffer",
+    "Carta (eShares)",
+    "Airbyte",
+    "Front (Series A)",
+    "Front (Series B)",
+    "Mixpanel",
+    "Moz (SEOmoz)",
+    "LinkedIn",
+    "Alan",
+    "Airbnb",
+    "Intercom",
+    "Mattermark",
+    "Front (Series C)"
+  ],
+  "syntheticDecks": [
+    "Loadstar Carbon",
+    "Tallyroute"
+  ]
+}

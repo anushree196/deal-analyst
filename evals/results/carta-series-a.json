@@ -1,0 +1,173 @@
+{
+  "id": "carta-series-a",
+  "company": "Carta (eShares)",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "eShares"
+      },
+      "correct": true,
+      "actual": "eShares"
+    },
+    {
+      "field": "stage",
+      "expected": {
+        "text": "Series A"
+      },
+      "correct": true,
+      "actual": "Series A"
+    },
+    {
+      "field": "round_size",
+      "expected": {
+        "number": 6000000,
+        "alt": [
+          7000000,
+          8000000
+        ]
+      },
+      "correct": true,
+      "actual": "$6-$8M"
+    },
+    {
+      "field": "arr",
+      "expected": {
+        "number": 840000,
+        "alt": [
+          858384
+        ],
+        "tolerance": 0.03
+      },
+      "correct": false,
+      "actual": "$70K/month"
+    },
+    {
+      "field": "customers",
+      "expected": {
+        "number": 360
+      },
+      "correct": true,
+      "actual": "360+"
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "40%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "We are growing revenue 40% month/month with bigger and better companies.",
+      "correct": true
+    },
+    {
+      "match": [
+        "1.2m"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "In one year and $1.2M, we built the best cap table management product in the market.",
+      "correct": true
+    },
+    {
+      "match": [
+        "perkins coie"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "We will start onboarding 500 Perkins Coie companies in October.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "How much are they raising and on what terms?",
+      "slides": [
+        23,
+        26,
+        21,
+        35,
+        15
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Revenue and customer traction",
+      "slides": [
+        13,
+        26,
+        14,
+        26,
+        19
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Who are the founders and what have they done before?",
+      "slides": [
+        22,
+        21,
+        16,
+        15,
+        9
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Pricing and business model",
+      "slides": [
+        9,
+        10,
+        26,
+        39,
+        19
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Competitors and alternatives",
+      "slides": [
+        31,
+        19,
+        3,
+        23,
+        17
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Key business risks",
+      "slides": [
+        29
+      ],
+      "precision": 1
+    }
+  ],
+  "citations": {
+    "judged": 20,
+    "supported": 16,
+    "failures": [
+      {
+        "sentence": "However, the deal receives an overall score of 2.9/5 and a thesis fit score of 1/5 under the Northbeam Seed thesis.",
+        "source": "Northbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "The market focus is strictly US-based without an India cross-border component.",
+        "source": "European Alternatives to Carta (2026): Cap Table Management Software: ## Why people leave Carta\n\nCarta is the trading name of eShares, Inc., and its own support site gives an address in San Francisco, California. The same help centre says the company is registered with the U.S. Securities and Exchange Commission as a transfer agent. That puts the product in the American tradition of cap tables: Delaware corporations, common and preferred stock, 409A valuations and US option plans are the default case, and everything else is an adaptation.\n\nThe help centre also shows how far the product has grown beyond a share re\n---\nNorthbeam Seed thesis: Northbeam Seed: Pre-seed and seed B2B software in climate and supply chain\nStages: pre-seed, seed · Sectors: Climate software, Supply chain software · Geographies: India, United States\nCheque: $250000–$1000000\nMust-haves:\n- Software-led business (gross margin path above 70%)\n- Clear buyer with budget today (not only future regulation)\n- Founder-market fit shown by prior work in the industry\n- Early evidence of paid usage or signed pilots with conversion terms\nNice-to-haves:\n- Data advantage that compounds with usage\n- Cross-border potential between India and the US\nRed flags:\n- Revenue that is mostly one-off services or consulting\n- Demand that depends entirely on a regulation that is not yet in force\n- Hardware-heavy models needing large capex before revenue\n- Numbers in the deck that don't reconcile"
+      },
+      {
+        "sentence": "The product automates cap table management, 409A valuations, and US option plans, earning a product score of 4/5.",
+        "source": "European Alternatives to Carta (2026): Cap Table Management Software: ## Why people leave Carta\n\nCarta is the trading name of eShares, Inc., and its own support site gives an address in San Francisco, California. The same help centre says the company is registered with the U.S. Securities and Exchange Commission as a transfer agent. That puts the product in the American tradition of cap tables: Delaware corporations, common and preferred stock, 409A valuations and US option plans are the default case, and everything else is an adaptation.\n\nThe help centre also shows how far the product has grown beyond a share re\n---\nCarta (formerly eShares) - Market Share, Competitor Insights in Cap Table Management: # Carta (formerly eShares)\n\n![thumbs_up](https://d33057b1ujmo0c.cloudfront.net/sales_website/icons/thumbsUp.svg)\n\n![thumbs_up](https://d33057b1ujmo0c.cloudfront.net/sales_website/icons/thumbsUp.svg)\n\n![thumbs_down](https://d33057b1ujmo0c.cloudfront.net/sales_website/icons/thumbsDown.svg)\n\n![thumbs_down](https://d33057b1ujmo0c.cloudfront.net/sales_website/icons/thumbsDown.svg)\n\nCarta enables companies to manage equity electronically with the participation of their shareholders, employees, auditors, and legal counsel\n\n![icon](https://d33057b1ujmo"
+      },
+      {
+        "sentence": "Independent sources verify SEC transfer agent registration and show customer growth across enterprise segments.",
+        "source": "European Alternatives to Carta (2026): Cap Table Management Software: ## Why people leave Carta\n\nCarta is the trading name of eShares, Inc., and its own support site gives an address in San Francisco, California. The same help centre says the company is registered with the U.S. Securities and Exchange Commission as a transfer agent. That puts the product in the American tradition of cap tables: Delaware corporations, common and preferred stock, 409A valuations and US option plans are the default case, and everything else is an adaptation.\n\nThe help centre also shows how far the product has grown beyond a share re\n---\nCarta (formerly eShares) - Market Share, Competitor Insights in Cap Table Management: ### Customers of Carta (formerly eShares)\n\nAround the world in 2026, over 737 companies have\nstarted using Carta (formerly eShares) as Cap Table Management tool.\n\n| Customers | Employee Range | City | Region | Country | Social Links |\n| --- | --- | --- | --- | --- | --- |\n| [Accor SA](/company/accor-sa/605db35110fce904a79fce0d) | 10,000+ | Issy-les-Moulineaux | Ile-de-France | France | social_iconsocial_iconsocial_iconsocial_icon |\n| [Apex Group Ltd](/company/apex-group-ltd/00f4fcb1ca087) | 10,000+ |  | Hamilton city | Bermuda | social_iconsoci"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

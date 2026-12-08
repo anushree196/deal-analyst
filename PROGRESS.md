@@ -8,12 +8,12 @@
 
 _(Write exact asks here when blocked. Clear when done.)_
 
-**Add on Vercel (1 min, enables the backup PDF reader):** Vercel → firstread-deal-analyst → Settings → Environment Variables → add `GROQ_VISION_MODEL` = `qwen/qwen3.8-27b` (Production + Preview) → Deployments → ⋯ on the latest → Redeploy. Without it, uploads still work while any Gemini model has quota; they just fail instead of falling back when all are spent.
+**Vercel `GROQ_VISION_MODEL`:** done 2026-12-07 (the backup PDF reader is on in production).
 
 **Launch:** done 2026-12-06 (repo is public).
 
 **Not blocking (do when you have time):**
-- **Eval deck files:** done 2026-12-06. 13 PDFs are saved in `evals/decks/` (git-ignored), and labels are in `evals/labels/`. Claude finishes the run when the Gemini quota resets (see 3.5).
+- **Eval deck files:** done 2026-12-06. 13 PDFs are saved in `evals/decks/` (git-ignored), and labels are in `evals/labels/`. All 13 were scored on 2026-12-08.
 - **Citation spot-check (~20 min):** open `evals/SPOTCHECK.md` (30 cited memo sentences with their sources) and tick each one the source fully supports. Report the count; it goes under Eval results.
 
 **Still open from 2.1 (not blocking):**
@@ -44,11 +44,11 @@ _(Write exact asks here when blocked. Clear when done.)_
 | 3 | 3.2 Eval set + runner | ✅ | runner + all 7 metrics; Loadstar passes all; public decks approved, files need saving by hand |
 | 3 | 3.3 Fix + harden | ✅ | security pass (CSRF, headers, safe links), demo sign-in race fixed, Playwright smoke desktop + phone; 👤 spot-check file ready |
 | 3 | 3.4 Docs & launch | ✅ | README, docs/DEMO.md, screenshots, 3rd demo deck (Tallyroute, dig deeper); repo public |
-| 3 | 3.5 Buffer: real-deck evals | 🟡 | 13 real decks labelled; 2 scored (Intercom, Buffer); 11 wait on free quota; uploads/chat survive a spent embedding quota |
+| 3 | 3.5 Buffer: real-deck evals | 🟡 | all 13 real decks scored: extraction 95%, citations 84%, claims 71%, retrieval 71%; real-deck bias swaps still to run |
 
 Legend: ⬜ not started · 🟡 in progress · ✅ done · ⛔ blocked
 
-**Next session:** finish 3.5 (after the person's demo, and after 08:00 UTC so the Gemini quota is fresh): `pnpm evals --prepare` (the 11 unscored real decks; Carta resumes at ingest, Airbyte at research), then `pnpm evals` (with bias swaps; Intercom and Buffer still need theirs: `pnpm evals --deck intercom-preseed --deck buffer-seed --skip-judge`), then refresh the README eval table from `evals/RESULTS.md`.
+**Next session:** finish 3.5 after 08:00 UTC (fresh quota), and only after the person's jury demo: run the real-deck bias swaps (`pnpm evals --skip-judge`, ~30 Flash-Lite calls per deck). Optionally re-embed chunks stored without embeddings on 2026-12-08 (keyword-only today). Then mark 3.5 ✅.
 
 **Links:** Live URL: https://firstread-deal-analyst.vercel.app (the `*-projects.vercel.app` URLs are behind Vercel login) · GitHub: https://github.com/anushree196/deal-analyst (public) · Supabase project ref: `zvauospzeovvmthhqvho` (ap-southeast-2, Postgres 17, pgvector 0.8.2 in `extensions` schema)
 
@@ -82,7 +82,7 @@ _(One line per decision that differs from or adds to PLAN.md, with the reason.)_
   - Viewers calling `/advance` get progress only (never run a stage).
   - `UPLOAD_CODE` and `ALLOW_DEMO_EDITS` were removed.
 - **Deck quotas (2.1):** `lib/quota.ts`. `USER_DAILY_DECKS` (2) and `GLOBAL_DAILY_DECKS` (10) per UTC day, in `usage` / `usage_global`. Checked when a deal is created and again at `/start`; counted at `/start`, so abandoned uploads are free. Read-then-write (not atomic) is accepted at this scale. Retries don't count yet (3.1).
-- Seed: `pnpm demo:seed [--force]` (tsx with `--conditions=react-server` so `server-only` imports resolve) creates team "Northbeam Seed" (is_demo), deal Loadstar Carbon, uploads the deck, runs the pipeline and rewrites `tests/fixtures/loadstar-slides.json`. Demo deal id `3412b776-261c-4c06-b025-c5d471b5d01b`.
+- Seed: `pnpm demo:seed [--force]` (tsx with `--conditions=react-server` so `server-only` imports resolve) creates team "Northbeam Seed" (is_demo), deal Loadstar Carbon, uploads the deck, runs the pipeline and rewrites `tests/fixtures/loadstar-slides.json`. Demo deal id `0a25df01-dff0-4516-950d-0c1bcfcd4ccf` (reseeded 2026-12-08).
 - Demo data: `data/demo/_facts.yaml` is the source of truth (fund, 12 past deals, deck incl. planted traps). `pnpm demo:data` (Gemini, skips existing files unless `--force`) and `pnpm demo:deck` (pdf-lib + sharp, deterministic). All files carry a SYNTHETIC banner.
 - **Research (1.5):** queries are templates from the extraction (no LLM call): 2 per topic (founders, market, competitors, company — one company query uses Tavily's news topic) = 8 basic searches; ≤4 best URLs per topic (score ≥ 0.3, one per host, social sites skipped) → one batched Tavily extract (≤16 URLs ≈ 4 credits). Founder and company pages must name the company (a founder's name alone matched other people with the same name on the synthetic deal). Pages under 400 chars are dropped; text is capped at 8k chars (~5 chunks). Pages saved as `web_page` documents; chunk metadata `{title, url, topic, fetched_at, published}` (Evidence tab reads the `char_start = 0` chunk). Search and pages are cached 7 days in `cache` (`search:<topic>:<n>:<sha>`, `page:<sha>`), so re-runs cost 0 credits. Fallback: Tavily error → Firecrawl search; pages Tavily can't read → Firecrawl scrape (≤3 per run). Credits are counted from Tavily's per-call `usage` (its `/usage` endpoint lags). Gemini URL context fallback not built (not needed so far).
 - **Embedding limit:** Gemini free tier counts **every text** in a batch toward 100/minute. `limitedEmbed` uses its own token bucket (`EMBED_TPM`, default 90) taking one token per text, and waits out a per-minute 429 (up to 65 s). Cache `getMany` reads 50 keys per request (200 overflowed the URL).
@@ -212,6 +212,16 @@ The first run failed two metrics, and both led to fixes. Citations scored 60%: t
 - Deal page: header card (overall, contradicted count, recommendation), stepper with progress bar, sticky underline tabs with counts, memo on a paper card with an "At a glance" side panel, claim cards with verdict borders, score bars + thesis-weight bar, chat bubbles with suggestion chips and typing dots.
 - `e2e/tour.spec.ts`: `TOUR_DIR=<dir> pnpm e2e --project desktop -g tour` screenshots every demo page and prints console errors (only the expected 404). Before/after shots in `docs/screenshots/redesign/`.
 - The demo fund also lists a "Northstar" (Series B) deal from earlier testing; left as is (data untouched).
+
+### Session 3.5 (part 3) — All 13 real decks scored; demo fund restored — 2026-12-08
+- `pnpm evals --prepare` ran all 13 real decks (gemini-3.6-flash → Flash-Lite; `GROQ_VISION_MODEL=` so the slow OCR backup stayed off). Alan resumed at analyse, Airbnb at memo (the Groq fallback hit its 8k TPM limit with a 413), and Front C at ingest.
+- **Front has 3 decks:** the runner now finds a deal by its deck file (`documents.title = <id>.pdf`), not by company name.
+- **Bug: the live-upload e2e deleted the demo fund.** Its cleanup deleted every team the throwaway user belonged to, and that included the shared demo team (new users are viewers of it). Now it deletes only teams the user owns that are not demo teams. The demo fund was reseeded (`pnpm demo:seed`, `--deck deck_tallyroute`; new deal ids), and the 4 real accounts were re-granted viewer access. Loadstar still catches both planted conflicts.
+- The citation judge runs in batches of 8 with one retry; a failed judge keeps the deck's previous result instead of aborting the run.
+- The runner now writes `evals/summary.json`. The landing page's "Trust, measured" cards read it, and the README block between `<!-- evals:start/end -->` is rewritten too. `pnpm evals --deck __none__` regenerates both without model calls.
+- Results: real decks extraction 95% (64 fields), citations 84% (214), claims 71% (45), retrieval 71% (73). Of 15 claim misses, 10 were claims not picked out, 4 too cautious, and 1 false "supported". Demo-deck citations fell to 54% after the reseed (memos written by Flash-Lite/Groq, not 3.5-flash).
+- **Quota:** this run used the day's `gemini-3.5-flash` (20) and all 1,000 embeddings. Today's chunks and queries are keyword-only. The bias swaps were skipped to save Flash-Lite for the next morning's demo.
+- **Lesson:** TaskStop on a background `pnpm` shell leaves its node children running. Check `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` and stop only your own PIDs.
 
 ### Session 3.5 (part 2) — Score what's ready, demo-proof the quota fallbacks — 2026-12-06
 - **Uploads survive a spent embedding quota:** `insertChunks` now stores chunks with a null embedding on a retryable 429, so ingest/research keep working (keyword search finds them). Same idea as the `hybridSearch` fallback; test added. Every embedding call goes through one of those two.

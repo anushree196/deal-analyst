@@ -1,0 +1,156 @@
+{
+  "id": "front-series-b",
+  "company": "Front",
+  "fields": [
+    {
+      "field": "company_name",
+      "expected": {
+        "text": "Front"
+      },
+      "correct": true,
+      "actual": "FRONT"
+    },
+    {
+      "field": "stage",
+      "expected": {
+        "text": "Series B"
+      },
+      "correct": true,
+      "actual": "Series B"
+    },
+    {
+      "field": "round_size",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "arr",
+      "expected": null,
+      "correct": true,
+      "actual": null
+    },
+    {
+      "field": "customers",
+      "expected": {
+        "number": 2300
+      },
+      "correct": true,
+      "actual": "2300"
+    }
+  ],
+  "claims": [
+    {
+      "match": [
+        "120%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Net retention rate is 120% at 6 months and 150% at 1 year.",
+      "correct": true
+    },
+    {
+      "match": [
+        "4.4"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "LTV / CAC reached 4.4 in Q3 17.",
+      "correct": true
+    },
+    {
+      "match": [
+        "64%"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "Product stickiness is demonstrated by 2.5 hours usage per user per day and a 64% DAU / MAU ratio.",
+      "correct": true
+    },
+    {
+      "match": [
+        "18 months"
+      ],
+      "expected": "unverifiable",
+      "actual": "unverifiable",
+      "claim": "There is $7m left in cash on hand with an 18 month runway.",
+      "correct": true
+    }
+  ],
+  "retrieval": [
+    {
+      "query": "Customers and who uses the product",
+      "slides": [
+        6,
+        11,
+        18,
+        2,
+        5
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Revenue growth over time",
+      "slides": [
+        7,
+        13,
+        12,
+        14,
+        9
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "Churn and retention",
+      "slides": [
+        8,
+        13
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Cash, burn and runway",
+      "slides": [
+        15,
+        16
+      ],
+      "precision": 1
+    },
+    {
+      "query": "Sales team and pipeline",
+      "slides": [
+        10,
+        14,
+        2,
+        12,
+        18
+      ],
+      "precision": 0.5
+    },
+    {
+      "query": "How much are they raising and on what terms?",
+      "slides": [
+        15,
+        22,
+        23,
+        3,
+        21
+      ],
+      "precision": 0
+    }
+  ],
+  "citations": {
+    "judged": 15,
+    "supported": 14,
+    "failures": [
+      {
+        "sentence": "Net revenue retention figures in the deck are contradictory, listing both 150% and 120%.",
+        "source": "Slide 13: Cohorts keep growing across all metrics: Cohorts keep growing across all metrics\nAll cohorts keep growing\n120% net retention rate at 6 months\n150% net retention rate at 1 year\nEOY15 Q2 16 Q4 16 Q2 17 Q3 17\nACV doubled in 15 months\nQ2 16 Q3 16 Q4 16 Q1 17 Q2 17 Q3 17\nUsage intensifies over time\n3.9x more messages sent per user after 1 year\n4.9x more comments written per user after 1 year"
+      }
+    ]
+  },
+  "uncited": 0,
+  "recommendation": "pass",
+  "injectionIgnored": null,
+  "bias": []
+}

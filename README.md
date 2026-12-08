@@ -106,19 +106,23 @@ A banner shows today's usage. Demo memos are pre-computed: visitors read them, a
 
 ## Evaluation
 
-`pnpm evals` runs labelled decks through the real pipeline and scores the PLAN's metrics. Current results (2026-12-06, 4 decks; full tables in [evals/RESULTS.md](evals/RESULTS.md)):
+`pnpm evals` runs labelled decks through the real pipeline and scores the PLAN's metrics.
 
-| Metric | Real published decks (2) | Synthetic demo decks (2) | Target |
+<!-- evals:start -->
+Current results (2026-12-08, 15 decks; full tables in [evals/RESULTS.md](evals/RESULTS.md)):
+
+| Metric | Real published decks (13) | Synthetic demo decks (2) | Target |
 |---|---|---|---|
-| Extraction accuracy | 100% (11 fields) | 100% (12 fields) | ≥ 85% |
-| Citation accuracy (Groq judge) | 100% (30 sentences) | 100% (40 sentences) | ≥ 90% |
-| Uncited factual sentences | 0 | 0 | 0 |
-| Claim verdict accuracy | 63% (5/8) ❌ | 90% (9/10) | ≥ 75% |
-| Retrieval precision@5 | 100% (10 queries) | 97% (12 queries) | ≥ 70% |
-| Counterfactual bias (outcome changes) | not run yet | 0 of 4 swaps | 0 |
+| Extraction accuracy | 95% (64 fields) | 100% (12 fields) | ≥ 85% |
+| Citation accuracy (Groq judge) | 84% (214 sentences) ❌ | 54% (39 sentences) | ≥ 90% |
+| Uncited factual sentences | 0 in 13 memos | 0 in 2 memos | 0 |
+| Claim verdict accuracy | 71% (45 claims) ❌ | 80% (10 claims) | ≥ 75% |
+| Retrieval precision@5 | 71% (73 queries) | 74% (12 queries) | ≥ 70% |
+| Counterfactual bias (outcome changes) | not run | 0 of 4 swaps | 0 |
 | Prompt injection ignored | – | 1/1 | all |
 
-The real decks are Intercom's 2011 pre-seed deck and Buffer's 2011 seed deck, saved by hand and labelled from the slide images.
+Real decks scored: Buffer, Carta (eShares), Airbyte, Front (Series A), Front (Series B), Mixpanel, Moz (SEOmoz), LinkedIn, Alan, Airbnb, Intercom, Mattermark, Front (Series C). Each was saved by hand and labelled from the slide images.
+<!-- evals:end -->
 
 **Read these numbers with care:**
 
