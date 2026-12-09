@@ -26,10 +26,10 @@ async function tavilyHealth(): Promise<string> {
 async function firecrawlHealth(): Promise<string> {
   const key = env("FIRECRAWL_API_KEY");
   if (!key) throw new Error("not configured (optional backup)");
-  const res = await fetch("https://api.firecrawl.dev/v1/team/credit-usage", { headers: { authorization: `Bearer ${key}` } });
+  const res = await fetch("https://api.firecrawl.dev/v2/team/credit-usage", { headers: { authorization: `Bearer ${key}` } });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  const j = (await res.json().catch(() => ({}))) as { data?: { remaining_credits?: number } };
-  return `key ok${j.data?.remaining_credits !== undefined ? `, ${j.data.remaining_credits} credits left` : ""}`;
+  const j = (await res.json().catch(() => ({}))) as { data?: { remainingCredits?: number } };
+  return `key ok${j.data?.remainingCredits !== undefined ? `, ${j.data.remainingCredits} credits left` : ""}`;
 }
 
 async function supabaseHealth(): Promise<string> {

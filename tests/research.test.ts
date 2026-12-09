@@ -87,7 +87,7 @@ describe("cached search with fallback", () => {
     vi.stubEnv("FIRECRAWL_API_KEY", "fc-key");
     mockFetch([
       ["api.tavily.com/search", () => json({ detail: "usage limit" }, 432)],
-      ["api.firecrawl.dev/v1/search", () => json({ success: true, data: [{ url: "https://b.com", title: "B", description: "Buffer" }] })],
+      ["api.firecrawl.dev/v2/search", () => json({ success: true, data: { web: [{ url: "https://b.com", title: "B", description: "Buffer" }] } })],
     ]);
     const spend = noSpend();
     const hits = await webSearch("Buffer", { spend });
@@ -106,7 +106,7 @@ describe("page reading", () => {
     vi.stubEnv("FIRECRAWL_API_KEY", "fc-key");
     const { calls } = mockFetch([
       ["api.tavily.com/extract", () => json({ results: [{ url: "https://a.com/", raw_content: "page A" }], failed_results: [{ url: "https://b.com" }], usage: { credits: 1 } })],
-      ["api.firecrawl.dev/v1/scrape", () => json({ success: true, data: { markdown: "page B", metadata: { title: "B" } } })],
+      ["api.firecrawl.dev/v2/scrape", () => json({ success: true, data: { markdown: "page B", metadata: { title: "B" } } })],
     ]);
     const spend = noSpend();
     const pages = await readPages(["https://a.com", "https://b.com"], spend);
