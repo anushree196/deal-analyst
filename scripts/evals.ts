@@ -1,5 +1,6 @@
 // pnpm evals [--deck <id>]... [--skip-bias] [--skip-judge] [--prepare]
 // --prepare: only run the pipeline for the selected decks (no labels needed), e.g. before labelling.
+// --from <stage>: re-run already analysed decks from that stage (e.g. extract after a prompt change).
 // Runs every approved deck in evals/decks.yaml that has labels (evals/labels/<id>.yaml) and a
 // file, through the real pipeline (results cached in the DB: a deck already analysed isn't
 // re-run), then scores it against our labels (PLAN.md 10). Per-deck results go to
@@ -26,6 +27,7 @@ interface DeckEntry {
 const EVAL_TEAM = "Eval set";
 const args = process.argv.slice(2);
 const only = args.flatMap((a, i) => (args[i - 1] === "--deck" ? [a] : []));
+const fromStage = args.find((_, i) => args[i - 1] === "--from") ?? null;
 
 async function main() {
   const { DeckLabels, biasChanged, scoreFields, scoreClaims, precisionAt, summarise, resultsTable, perDeckTable, readmeEvalBlock } = await import("../lib/evals/metrics");
@@ -58,6 +60,7 @@ async function main() {
     let deal: { id: string } | null = doc?.deal_id ? { id: doc.deal_id as string } : null;
     // Demo decks were seeded under other file names; for them the company name is unique.
     if (!deal && d.team === "demo") ({ data: deal } = await db.from("deals").select("id").eq("team_id", teamId).eq("company_name", d.company).order("created_at").limit(1).maybeSingle());
+    const existed = Boolean(deal);
     if (!deal) {
       const file = d.file ? path.join(ROOT, d.file) : path.join(ROOT, "evals/decks", `${d.id}.pdf`);
       if (!existsSync(file)) throw new Error(`no file for ${d.id}: run pnpm evals:fetch or save it as evals/decks/${d.id}.pdf`);
@@ -71,6 +74,8 @@ async function main() {
       await startRun(db, { teamId, dealId: deal!.id });
     }
     const dealId = deal!.id as string;
+    // A deal just created above already runs every stage.
+    if (fromStage && existed) await startRun(db, { teamId, dealId, fromStage });
     const runs = await getRuns(db, dealId);
     if (runs.some((r) => r.status !== "done")) {
       if (runs.some((r) => r.status === "error")) await startRun(db, { teamId, dealId, fromStage: runs.find((r) => r.status === "error")!.stage });

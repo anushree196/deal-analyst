@@ -38,6 +38,50 @@ function oneSeries(f: { value_text: string; quote: string; slide: number; period
   return inBoth(f.quote) && inBoth(m.quote);
 }
 
+/** The value pairs behind a field's cross-slide conflict (same filters as the consistency claims). */
+function conflictPairs(f: CheckedField): Array<{ main: Field["other_mentions"][number]; other: Field["other_mentions"][number] }> {
+  if (!f.conflict) return [];
+  const main = { value_text: f.value_text, slide: f.slide, quote: f.quote };
+  return f.other_mentions
+    .filter((m) => !m.value_text.includes(IMPLIED_RUNWAY))
+    .filter((m) => differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN) && !differentPeriods(f.quote, m.quote) && !oneSeries(f, m))
+    .map((other) => ({ main, other }));
+}
+
+/**
+ * An extracted claim that restates one side of a cross-slide conflict ("$520k ARR and 31 paying
+ * shippers" on slide 11, while slide 6 says $480k and 23) is contradicted by the deck itself.
+ * Matched on the claim's slide and the value's digits; small bare numbers ("6") are too ambiguous
+ * to match. Pure.
+ */
+export function deckConflict(
+  claim: { text: string; slide: number; quote: string },
+  fields: Record<FieldKey, CheckedField | null>,
+): { rationale: string; evidence: Array<{ kind: "slide"; title: string; slide: number; text: string }> } | null {
+  const said = new Set(digitGroups(`${claim.text} ${claim.quote}`));
+  const usable = (v: string) => {
+    const g = digitGroups(v);
+    return g.length > 0 && g.every((x) => said.has(x)) && g.some((x) => x.includes(".") || Number(x) >= 10);
+  };
+  for (const key of FIELD_KEYS) {
+    const f = fields[key];
+    if (!f) continue;
+    for (const { main, other } of conflictPairs(f)) {
+      for (const [mine, theirs] of [[main, other], [other, main]] as const) {
+        if (mine.slide !== claim.slide || !usable(mine.value_text)) continue;
+        return {
+          rationale: `The deck disagrees with itself on ${FIELD_LABELS[key].toLowerCase()}: ${mine.value_text} on slide ${mine.slide} but ${theirs.value_text} on slide ${theirs.slide}.`,
+          evidence: [
+            { kind: "slide", title: `Slide ${mine.slide}`, slide: mine.slide, text: mine.quote },
+            { kind: "slide", title: `Slide ${theirs.slide}`, slide: theirs.slide, text: theirs.quote },
+          ],
+        };
+      }
+    }
+  }
+  return null;
+}
+
 /** Marks a mention computed from other numbers (runway check), not stated on a slide. */
 export const IMPLIED_RUNWAY = "implied by the round and burn";
 
@@ -181,18 +225,22 @@ export async function runExtract(client: SupabaseClient, input: { teamId: string
 
   // Claims table: replaced on each run; verdicts are filled by the claim checker (1.6).
   await client.from("claims").delete().eq("deal_id", input.dealId);
-  const claimRows: Array<Record<string, unknown>> = checked.claims.map((c) => ({
-    deal_id: input.dealId,
-    team_id: input.teamId,
-    text: c.text,
-    category: c.category,
-    slide: c.slide,
-    quote: c.quote,
-    // Same keys on every row: a multi-row insert fills missing keys with null (evidence is not null).
-    verdict: null,
-    rationale: null,
-    evidence: [],
-  }));
+  const claimRows: Array<Record<string, unknown>> = checked.claims.map((c) => {
+    // A claim that restates one side of a cross-slide conflict is contradicted by the deck itself.
+    const own = deckConflict(c, checked.fields);
+    return {
+      deal_id: input.dealId,
+      team_id: input.teamId,
+      text: c.text,
+      category: c.category,
+      slide: c.slide,
+      quote: c.quote,
+      // Same keys on every row: a multi-row insert fills missing keys with null (evidence is not null).
+      verdict: own ? "contradicted" : null,
+      rationale: own?.rationale ?? null,
+      evidence: own?.evidence ?? [],
+    };
+  });
   // Cross-slide conflicts are contradicted by the deck itself: decided here, no model call.
   for (const key of FIELD_KEYS) {
     const f = checked.fields[key];

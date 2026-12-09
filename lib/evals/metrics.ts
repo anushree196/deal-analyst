@@ -79,12 +79,25 @@ export interface ClaimResult {
   correct: boolean;
 }
 
+/**
+ * A match term as a whole token, not inside a word: "arr" must not match "carrier". A term that
+ * ends in a digit may be followed by a unit letter ("3.1" matches "$3.1m"). Pure.
+ */
+export function hasTerm(text: string, term: string): boolean {
+  if (!term) return true;
+  const esc = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Text is normalised (lower case, letters/digits/%/./$ and spaces), so these classes suffice.
+  const left = /^[\p{L}]/u.test(term) ? "(?<![\\p{L}\\p{N}])" : /^[0-9]/.test(term) ? "(?<![0-9.])" : "";
+  const right = /[\p{L}]$/u.test(term) ? "(?![\\p{L}])" : /[0-9]$/.test(term) ? "(?![0-9]|\\.[0-9])" : "";
+  return new RegExp(`${left}${esc}${right}`, "u").test(text);
+}
+
 /** Finds the app's claim for each labelled claim (all match terms present) and compares verdicts. */
 export function scoreClaims(labels: DeckLabels["claims"], claims: Array<{ text: string; quote?: string | null; verdict: string | null }>): ClaimResult[] {
   return labels.map((l) => {
     const hit = claims.find((c) => {
       const t = norm(`${c.text} ${c.quote ?? ""}`);
-      return l.match.every((m) => t.includes(norm(m)));
+      return l.match.every((m) => hasTerm(t, norm(m)));
     });
     return { match: l.match, expected: l.verdict, actual: hit?.verdict ?? null, claim: hit?.text ?? null, correct: hit?.verdict === l.verdict };
   });

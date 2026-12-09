@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkQuote, normalize, quoteScore } from "@/lib/grounding";
 import { differentPeriods, differs, digitGroups, parseNumber, periodTags } from "@/lib/numbers";
-import { checkExtraction, effectiveFields, runExtract, runwayGap } from "@/lib/pipeline/extract";
+import { checkExtraction, deckConflict, effectiveFields, runExtract, runwayGap } from "@/lib/pipeline/extract";
 import { advance, getRuns, STAGES, startRun } from "@/lib/pipeline/runner";
 import { FIELD_KEYS, fromModel, type Extraction, type Field } from "@/lib/schemas/deal";
 import type { Slide } from "@/lib/schemas/slides";
@@ -243,6 +243,30 @@ describe("runExtract", () => {
     ]);
     expect(tables.claims[2]).toMatchObject({ category: "consistency", verdict: "contradicted", evidence: [{ slide: 6 }, { slide: 11 }] });
     expect(tables.deals[0]).toMatchObject({ sector: "Climate software", stage: "seed" }); // fills blanks only
+  });
+
+  it("marks an extracted claim that restates one side of a conflict as contradicted, and the checker skips it", async () => {
+    const { client, tables } = fakeDb({
+      documents: [{ id: "doc", deal_id: "deal", kind: "deck", status: "ready" }],
+      slides: deck.map((s) => ({ ...s, document_id: "doc" })),
+      deals: [{ id: "deal", company_name: "Loadstar Carbon", sector: null, stage: null, geography: null }],
+    });
+    const model = raw({
+      arr: field({ value_text: "$480k", value: 480000, slide: 6, quote: "ARR $480k (Sep 2026)", other_mentions: [{ value_text: "$520k", slide: 11, quote: "ARR $520k (Sep 2026)" }] }),
+      customers: field({ value_text: "23", value: 23, slide: 6, quote: "23 paying shippers", other_mentions: [{ value_text: "31", slide: 11, quote: "31 paying shippers" }] }),
+    });
+    model.claims = [
+      { text: "Updated traction is $520k ARR and 31 paying shippers.", category: "traction", slide: 11, quote: "ARR $520k (Sep 2026)\n31 paying shippers" },
+      { text: "The model is 40% more accurate than competitors.", category: "product", slide: 7, quote: "Our model is 40% more accurate than any competitor" },
+    ];
+    mockFetch([["generativelanguage", () => json(geminiText(JSON.stringify(toModel(model))))]]);
+    await runExtract(client, { teamId: "team", dealId: "deal" });
+    const [restated, other] = tables.claims;
+    expect(restated).toMatchObject({ category: "traction", verdict: "contradicted", evidence: [{ slide: 11 }, { slide: 6 }] });
+    expect(restated.rationale).toContain("$520k on slide 11 but $480k on slide 6");
+    expect(other).toMatchObject({ verdict: null });
+    // A small bare number can't tie a claim to a conflict.
+    expect(deckConflict({ text: "We have 6 TMS integrations", slide: 11, quote: "6 TMS" }, { ...checkExtraction(raw({ runway_months: field({ value_text: "6", value: 6, slide: 11, quote: "6", other_mentions: [{ value_text: "9", slide: 6, quote: "9" }] }) }), deck).fields })).toBeNull();
   });
 
   it("saves a runway gap as a contradicted claim with all three slides as evidence", async () => {

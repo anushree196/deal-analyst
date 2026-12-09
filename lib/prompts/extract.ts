@@ -14,7 +14,7 @@ Rules:
 - confidence: high = stated plainly; medium = needs light interpretation (e.g. period unclear); low = ambiguous.
 - market_method: how the deck sizes the market (top-down, bottom-up, named source) or null.
 - team: professional facts only (role, prior roles, years, what they built, outcomes). Leave out schools, age, nationality, photos and personal details.
-- claims: 5-15 factual statements an investor would want to verify (traction, market size, customers, accuracy or performance, competition, team track record). Always include the headline traction and unit-economics metrics the deck states (e.g. ARR or revenue, growth, net revenue retention, gross margin, customer outcomes) as claims too, even though they are also fields. Restate each as one checkable sentence and quote it.`;
+- claims: 5-18 factual statements an investor would want to verify (traction, market size, customers, accuracy or performance, competition, team track record). Always include the headline traction and unit-economics metrics the deck states (e.g. ARR or revenue, growth, net revenue retention, gross margin, customer outcomes) as claims too, even though they are also fields. Also include, as claims, every fact the deck states about the outside world, because these can be checked in public sources: the company's own past funding rounds (amount, investors, date), other companies' funding, valuations or acquisitions (competitors, comparables), and statistics the deck quotes from other organisations (analyst reports, other platforms' usage numbers, government data). Restate each as one checkable sentence and quote it.`;
 
 export function extractPrompt(slides: Slide[], company?: string): string {
   const docs = slides

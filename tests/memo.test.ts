@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryCacheStore, setCacheStore } from "@/lib/cache";
 import { citedIds, dropUnknownCitations, sentences, splitCitations, uncitedSentences, validateCitations } from "@/lib/citations";
-import { checkClaims, enforceRules } from "@/lib/pipeline/claims";
+import { checkClaims, enforceRules, publicFactScore } from "@/lib/pipeline/claims";
 import { assembleMemo, buildRegistry, NO_REASON, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
 import { TEAM_DISCLAIMER } from "@/lib/prompts/memo";
 import type { CheckedField, FieldKey } from "@/lib/schemas/deal";
@@ -111,6 +111,41 @@ describe("checkClaims", () => {
     expect(r.checked[1]).toMatchObject({ verdict: "unverifiable", evidence: [] }); // deck-only support downgraded
     expect(r.checked).toHaveLength(7);
     expect(r.checked[2].rationale).toBe("Nothing found."); // matched by order when the id was echoed as text
+  });
+
+  it("gives public-record claims a targeted web search; company-internal claims get none", async () => {
+    const { client: db } = client({ web_page: [], deck: [] });
+    const claims = [
+      { id: "c1", text: "Front raised a $3.1M seed round led by SoftTech VC in 2014.", slide: 15, quote: "q", category: "financial" },
+      { id: "c2", text: "2,300 companies use Front today.", slide: 6, quote: "q", category: "traction" },
+    ];
+    const { calls } = mockFetch([
+      embedRoute,
+      ["api.tavily.com/search", () => json({ results: [{ url: "https://news.com/front-seed", title: "Front raises $3.1M", content: "Front, the shared inbox startup, raised a $3.1 million seed round led by SoftTech VC.", score: 0.9 }] })],
+      [
+        "api.groq.com",
+        (_u, init) => {
+          const prompt = body(init).messages[1].content as string;
+          const supported = prompt.includes("news.com/front-seed");
+          return json(groqText(JSON.stringify({ verdicts: [{ claim_id: "C1", verdict: supported ? "supported" : "unverifiable", rationale: "News reports it [S1].", sources: supported ? ["S1"] : [] }, { claim_id: "C2", verdict: "unverifiable", rationale: "Nothing found.", sources: [] }] })));
+        },
+      ],
+    ]);
+    const r = await checkClaims(db, { teamId: "t", dealId: "deal", company: "Front", claims });
+    const searches = calls.filter((c) => c.url.includes("tavily.com/search"));
+    expect(searches).toHaveLength(1); // only the funding claim
+    expect(JSON.stringify(searches[0].body)).toContain("3.1M seed round");
+    expect(r.checked[0]).toMatchObject({ verdict: "supported", evidence: [expect.objectContaining({ url: "https://news.com/front-seed" })] });
+    expect(r.checked[1].verdict).toBe("unverifiable");
+  });
+
+  it("scores how much a claim is about the public record", () => {
+    expect(publicFactScore("Twilio acquired Segment for $3.2B.")).toBeGreaterThan(0);
+    expect(publicFactScore("LinkedIn raised a $4.7M Series A led by Sequoia.")).toBeGreaterThan(0);
+    expect(publicFactScore("The SaaS market is $21 billion according to Forrester.")).toBeGreaterThan(0);
+    expect(publicFactScore("Twitter users send 200M tweets a day.")).toBeGreaterThan(0);
+    expect(publicFactScore("Net retention is 150% at 1 year.")).toBe(0);
+    expect(publicFactScore("We have 23 paying shippers.")).toBe(0);
   });
 });
 

@@ -8,6 +8,9 @@ Citations (required):
 - Use only facts in the sources and the checked numbers and claims. Never use outside knowledge, never calculate new numbers, never invent sources.
 - If something isn't covered, write "not enough evidence" for it instead of guessing.
 - Deck statements are the company's own claims: say "the deck states …". Where a claim is unverifiable or contradicted, say so.
+- A sentence that compares the company with the fund's thesis or a past deal cites both sides: the thesis or memo, and the slide or page that shows the company fact (e.g. "The deck describes a consumer travel marketplace [S3], outside the thesis's B2B software focus [S40].").
+- To say a figure is unverified, state the figure with its slide and say what is missing, e.g. "The deck states $1.4m ARR [S8]; the web sources don't report it." Don't write sweeping statements like "all metrics are unverified" that no single source can show.
+- Every comparison or contrast in a sentence ("unlike", "while", "but") must be backed by the cited sources on both sides.
 
 Team (bias rules — requirements):
 - Use only job-relevant evidence: domain experience, prior roles and what was built, prior company outcomes, team completeness for the plan.

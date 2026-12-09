@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { applySwaps, citationPairs, swapHits } from "@/lib/evals/live";
-import { DeckLabels, fieldCorrect, perDeckTable, precisionAt, resultsTable, scoreClaims, summarise, type DeckResult } from "@/lib/evals/metrics";
+import { DeckLabels, fieldCorrect, hasTerm, perDeckTable, precisionAt, resultsTable, scoreClaims, summarise, type DeckResult } from "@/lib/evals/metrics";
 
 describe("fieldCorrect", () => {
   const f = (value_text: string, value: number | null = null) => ({ value_text, value });
@@ -38,6 +38,23 @@ describe("scoreClaims", () => {
     );
     expect(out.map((c) => c.correct)).toEqual([true, false, false]);
     expect(out[2].actual).toBeNull();
+  });
+
+  it("matches whole terms, not pieces of words", () => {
+    // Loadstar: "arr" used to match "carrier GPS feeds" and pick the wrong claim.
+    const out = scoreClaims(
+      [{ match: ["arr"], verdict: "contradicted" }, { match: ["3.1"], verdict: "supported" }],
+      [
+        { text: "It connects to carrier GPS feeds", verdict: "unverifiable" },
+        { text: "ARR is $480k but $520k on slide 11", verdict: "contradicted" },
+        { text: "Front raised a $3.1M seed", verdict: "supported" },
+      ],
+    );
+    expect(out.map((c) => c.claim)).toEqual(["ARR is $480k but $520k on slide 11", "Front raised a $3.1M seed"]);
+    expect(hasTerm("raised $13.1m", "3.1")).toBe(false);
+    expect(hasTerm("a 10% commission", "10%")).toBe(true);
+    expect(hasTerm("200m tweets a day", "200m")).toBe(true);
+    expect(hasTerm("arrangement", "arr")).toBe(false);
   });
 });
 
