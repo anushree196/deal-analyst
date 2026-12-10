@@ -33,6 +33,18 @@ export const MAX_PAGE_CHARS = 8_000; // ~5 chunks a page keeps a deal near the 1
 // Social and video sites: logins, no readable text, or personal content we don't want.
 const SKIP_HOSTS = ["linkedin.com", "facebook.com", "instagram.com", "x.com", "twitter.com", "tiktok.com", "youtube.com", "pinterest.com", "reddit.com", "quora.com"];
 
+/**
+ * Copies of a pitch deck (slide-sharing sites, "pitch deck" teardown pages) repeat the company's
+ * own claims, so they are not independent evidence: a claim "confirmed" by its own deck is circular.
+ * Pure.
+ */
+const DECK_HOSTS = ["slideshare.net", "scribd.com", "speakerdeck.com", "docsend.com", "pitch.com", "issuu.com", "yumpu.com", "pitchdeckhunt.com", "bestpitchdeck.com"];
+export function isDeckCopy(url: string, title = ""): boolean {
+  const h = hostOf(url);
+  if (DECK_HOSTS.some((s) => h === s || h.endsWith(`.${s}`))) return true;
+  return /pitch[\s_-]?decks?\b|\bseries[\s_-][a-e][\s_-]deck\b|\bseed[\s_-]deck\b|\bslideshow\b/i.test(`${url} ${title}`);
+}
+
 const words = (s: string | null | undefined, n: number) =>
   (s ?? "")
     .replace(/[^\p{L}\p{N}&+.\- ]/gu, " ")
@@ -91,7 +103,7 @@ export function pickUrls(results: Array<{ q: PlannedQuery; hits: SearchHit[] }>,
     const hits = results
       .filter((r) => r.q.topic === topic)
       .flatMap((r) => r.hits)
-      .filter((h) => h.score >= MIN_SCORE && !skipped(h.url) && relevant(topic, `${h.title} ${h.content}`, i))
+      .filter((h) => h.score >= MIN_SCORE && !skipped(h.url) && !isDeckCopy(h.url, h.title) && relevant(topic, `${h.title} ${h.content}`, i))
       .sort((a, b) => b.score - a.score);
     const hosts = new Set<string>();
     for (const h of hits) {

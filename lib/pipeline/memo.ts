@@ -170,10 +170,14 @@ export function thesisFitTable(i: MemoInputs, scoreIds: Map<Dimension, Map<strin
   return `| Type | Criterion | Status | Evidence |\n|---|---|---|---|\n${rows.join("\n")}${adj}`;
 }
 
-export function pastDealsList(i: MemoInputs, pastIds: string[]): string {
+export function pastDealsList(i: MemoInputs, pastIds: string[], slideId: Map<number, string> = new Map()): string {
   if (!i.pastDeals?.length) return "";
+  // The reason compares the past deal with this startup, so it also cites the slide that says what
+  // this startup does (one-liner, else sector).
+  const what = i.fields.one_liner ?? i.fields.sector;
+  const own = what && slideId.has(what.slide) ? `[${slideId.get(what.slide)}]` : "";
   return i.pastDeals
-    .map((p, n) => `- **${p.company ?? p.title}** (${[p.decision, p.date].filter(Boolean).join(", ")}): ${(p.reason ?? p.passage.slice(0, 160)).replace(/\s+/g, " ").replace(/[.\s]*$/, "")} [${pastIds[n]}].`)
+    .map((p, n) => `- **${p.company ?? p.title}** (${[p.decision, p.date].filter(Boolean).join(", ")}): ${(p.reason ?? p.passage.slice(0, 160)).replace(/\s+/g, " ").replace(/[.\s]*$/, "")} [${pastIds[n]}]${p.reason ? own : ""}.`)
     .join("\n");
 }
 
@@ -225,7 +229,7 @@ ${or(team)}
 
 > ${TEAM_DISCLAIMER}
 
-${section("Market", or(market))}${section("Product and traction", or(product))}${section("Thesis fit", thesisFitTable(i, built.scoreIds))}${section("Similar past deals", pastDealsList(i, built.pastIds))}${section("Claims vs evidence", claimsTable(i, built.claimIds))}${section("Risks", bullets(risks))}## Questions for the founder
+${section("Market", or(market))}${section("Product and traction", or(product))}${section("Thesis fit", thesisFitTable(i, built.scoreIds))}${section("Similar past deals", pastDealsList(i, built.pastIds, built.slideId))}${section("Claims vs evidence", claimsTable(i, built.claimIds))}${section("Risks", bullets(risks))}## Questions for the founder
 
 ${bullets(draft.questions.map((q) => q.trim()))}
 `;

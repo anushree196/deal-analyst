@@ -9,6 +9,8 @@ import { generateJSON } from "../llm";
 import { CLAIMS_SYSTEM, claimsPrompt } from "../prompts/claims";
 import { hybridSearch, type Passage } from "../retrieval";
 import { webSearch } from "../search";
+import type { SearchHit } from "../web/tavily";
+import { isDeckCopy } from "./research";
 import { VerdictBatchSchema, type EvidenceItem, type Verdict } from "../schemas/claims";
 import { CONSISTENCY } from "./extract";
 
@@ -34,12 +36,14 @@ export function publicFactScore(text: string): number {
   return s;
 }
 
-function webPassage(h: { url: string; title: string; content: string }, dealId: string): Passage {
-  return { id: `search:${h.url}`, documentId: "", dealId, kind: "web_page", slideNumber: null, section: null, text: h.content, metadata: { title: h.title, url: h.url, published: null }, score: 0, ftsRank: null, vecRank: null };
+function webPassage(h: SearchHit, dealId: string): Passage {
+  return { id: `search:${h.url}`, documentId: "", dealId, kind: "web_page", slideNumber: null, section: null, text: h.content, metadata: { title: h.title, url: h.url, published: h.published_date ?? null }, score: 0, ftsRank: null, vecRank: null };
 }
 
+const deckCopy = (p: Passage) => isDeckCopy(String(p.metadata.url ?? ""), String(p.metadata.title ?? ""));
+
 /** One web search each for the claims most about the public record (best first, capped). Failures are skipped. */
-async function targetedEvidence(claims: ClaimRow[], dealId: string): Promise<Map<string, Passage[]>> {
+export async function targetedEvidence(claims: ClaimRow[], dealId: string): Promise<Map<string, Passage[]>> {
   const picked = claims
     .map((c) => ({ c, s: publicFactScore(c.text) }))
     .filter((x) => x.s > 0)
@@ -49,8 +53,9 @@ async function targetedEvidence(claims: ClaimRow[], dealId: string): Promise<Map
   await Promise.all(
     picked.map(async ({ c }) => {
       try {
-        const hits = await webSearch(c.text.slice(0, 350), { maxResults: 3 });
-        out.set(c.id, hits.filter((h) => h.content.trim().length > 40).slice(0, TARGETED_PER_CLAIM).map((h) => webPassage(h, dealId)));
+        // Extra results because copies of the deck itself (SlideShare etc.) are dropped: they'd be circular.
+        const hits = await webSearch(c.text.slice(0, 350), { maxResults: 6 });
+        out.set(c.id, hits.filter((h) => h.content.trim().length > 40 && !isDeckCopy(h.url, h.title)).slice(0, TARGETED_PER_CLAIM).map((h) => webPassage(h, dealId)));
       } catch (e) {
         console.warn(`[claims] targeted search failed: ${(e as Error).message.slice(0, 120)}`);
       }
@@ -95,16 +100,17 @@ export function enforceRules(verdict: Verdict, rationale: string, cited: Evidenc
 async function evidenceFor(client: SupabaseClient, teamId: string, dealId: string, c: ClaimRow, targeted: Passage[] = []): Promise<Passage[]> {
   const base = { teamId, dealId, query: c.text, includeFundMemory: false };
   const [web, deck] = await Promise.all([
-    hybridSearch(client, { ...base, kinds: ["web_page"], matchCount: WEB_PER_CLAIM }),
+    hybridSearch(client, { ...base, kinds: ["web_page"], matchCount: WEB_PER_CLAIM + 2 }),
     hybridSearch(client, { ...base, kinds: ["deck"], matchCount: DECK_PER_CLAIM + 1 }),
   ]);
+  const independent = web.filter((p) => !deckCopy(p));
   // The claim's own slide can't confirm the claim; other slides can contradict it.
-  return [...targeted, ...web.slice(0, targeted.length ? WEB_PER_CLAIM - 1 : WEB_PER_CLAIM), ...deck.filter((p) => p.slideNumber !== c.slide).slice(0, DECK_PER_CLAIM)];
+  return [...targeted, ...independent.slice(0, targeted.length ? WEB_PER_CLAIM - 1 : WEB_PER_CLAIM), ...deck.filter((p) => p.slideNumber !== c.slide).slice(0, DECK_PER_CLAIM)];
 }
 
 export async function checkClaims(
   client: SupabaseClient,
-  input: { teamId: string; dealId: string; company: string; claims: ClaimRow[] },
+  input: { teamId: string; dealId: string; company: string; claims: ClaimRow[]; asOf?: string | null },
 ): Promise<{ checked: CheckedClaim[]; calls: number; provider: string | null }> {
   const checked: CheckedClaim[] = [];
   let calls = 0;
@@ -123,7 +129,7 @@ export async function checkClaims(
       const ev = toEvidence(p);
       const id = `S${sources.length + 1}`;
       ids.set(p.id, id);
-      sources.push({ id, label: ev.kind === "slide" ? `deck ${ev.title}` : `web: ${ev.title}${ev.url ? ` (${ev.url})` : ""}`, text: ev.text, ev });
+      sources.push({ id, label: ev.kind === "slide" ? `deck ${ev.title}` : `web: ${ev.title}${ev.url ? ` (${ev.url})` : ""}${ev.date ? `, ${ev.date}` : ""}`, text: ev.text, ev });
     }
 
     const res = await generateJSON({
@@ -133,6 +139,7 @@ export async function checkClaims(
         input.company,
         sources,
         batch.map((c, j) => ({ id: `C${j + 1}`, text: c.text, slide: c.slide, quote: c.quote })),
+        input.asOf ?? null,
       ),
       schema: VerdictBatchSchema,
       schemaName: "verdicts",
@@ -163,7 +170,9 @@ export async function runClaims(client: SupabaseClient, input: { teamId: string;
   const claims = ((rows ?? []) as Array<ClaimRow & { verdict: string | null }>).filter((c) => c.category !== CONSISTENCY && !c.verdict);
   if (!claims.length) return { checked: [] as CheckedClaim[], calls: 0, provider: null };
 
-  const r = await checkClaims(client, { ...input, company: deal?.company_name ?? "", claims });
+  // The deck's date, so a figure the web reports for a later time isn't read as a contradiction.
+  const { data: deck } = await client.from("documents").select("doc_date").eq("deal_id", input.dealId).eq("kind", "deck").order("created_at").limit(1).maybeSingle();
+  const r = await checkClaims(client, { ...input, company: deal?.company_name ?? "", claims, asOf: (deck?.doc_date as string | null | undefined) ?? null });
   for (const c of r.checked) {
     const { error: e } = await client.from("claims").update({ verdict: c.verdict, rationale: c.rationale, evidence: c.evidence }).eq("id", c.id);
     if (e) throw new Error(`saving verdict failed: ${e.message}`);

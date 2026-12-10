@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryCacheStore, setCacheStore } from "@/lib/cache";
 import { citedIds, dropUnknownCitations, sentences, splitCitations, uncitedSentences, validateCitations } from "@/lib/citations";
 import { checkClaims, enforceRules, publicFactScore } from "@/lib/pipeline/claims";
-import { assembleMemo, buildRegistry, NO_REASON, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
+import { isDeckCopy } from "@/lib/pipeline/research";
+import { CLAIMS_SYSTEM } from "@/lib/prompts/claims";
+import { assembleMemo, buildRegistry, NO_REASON, pastDealsList, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
 import { TEAM_DISCLAIMER } from "@/lib/prompts/memo";
 import type { CheckedField, FieldKey } from "@/lib/schemas/deal";
 import { FIELD_KEYS } from "@/lib/schemas/deal";
@@ -139,6 +141,45 @@ describe("checkClaims", () => {
     expect(r.checked[1].verdict).toBe("unverifiable");
   });
 
+  it("drops copies of the deck from targeted search and tells the checker the deck's date", async () => {
+    const { client: db } = client({ web_page: [], deck: [] });
+    const claims = [{ id: "c1", text: "Front raised a $3.1M seed round led by SoftTech VC in 2014.", slide: 15, quote: "q", category: "financial" }];
+    let prompt = "";
+    mockFetch([
+      embedRoute,
+      [
+        "api.tavily.com/search",
+        () =>
+          json({
+            results: [
+              { url: "https://www.slideshare.net/front/front-seed-deck", title: "Front seed deck", content: "Front raised a $3.1M seed round led by SoftTech VC, slide 15.", score: 0.99 },
+              { url: "https://news.com/front-seed", title: "Front raises $3.1M", content: "Front, the shared inbox startup, raised a $3.1 million seed round.", score: 0.9, published_date: "2014-09-30" },
+            ],
+          }),
+      ],
+      [
+        "api.groq.com",
+        (_u, init) => {
+          prompt = body(init).messages[1].content as string;
+          return json(groqText(JSON.stringify({ verdicts: [{ claim_id: "C1", verdict: "supported", rationale: "News reports it [S1].", sources: ["S1"] }] })));
+        },
+      ],
+    ]);
+    await checkClaims(db, { teamId: "t", dealId: "deal", company: "Front", claims, asOf: "2014-10-01" });
+    expect(prompt).not.toContain("slideshare");
+    expect(prompt).toContain("news.com/front-seed");
+    expect(prompt).toContain("2014-09-30");
+    expect(prompt).toContain("Deck dated: 2014-10-01");
+    expect(CLAIMS_SYSTEM).toMatch(/different date or period does not contradict/);
+  });
+
+  it("recognises copies of a pitch deck", () => {
+    expect(isDeckCopy("https://www.slideshare.net/x/front-deck", "Front")).toBe(true);
+    expect(isDeckCopy("https://docsend.com/view/abc", "Deck")).toBe(true);
+    expect(isDeckCopy("https://getleadwave.com/front-pitch-deck", "Front pitch deck teardown")).toBe(true);
+    expect(isDeckCopy("https://techcrunch.com/2014/front-raises", "Front raises $3.1M")).toBe(false);
+  });
+
   it("scores how much a claim is about the public record", () => {
     expect(publicFactScore("Twilio acquired Segment for $3.2B.")).toBeGreaterThan(0);
     expect(publicFactScore("LinkedIn raised a $4.7M Series A led by Sequoia.")).toBeGreaterThan(0);
@@ -256,6 +297,15 @@ describe("memo assembly", () => {
     expect(md).toContain(`> ${TEAM_DISCLAIMER}`);
     expect(uncitedSentences(md)).toEqual([]);
     expect(uncited).toBe(0);
+  });
+
+  it("cites this startup's one-liner slide when a past deal is compared with it", () => {
+    const i = inputs();
+    i.fields.one_liner = { ...i.fields.arr!, key: "one_liner", value_text: "Freight visibility for Indian shippers", value: null, slide: 2, conflict: false, other_mentions: [] } as CheckedField;
+    i.pastDeals = [{ documentId: "m1", title: "Haulwise memo", company: "Haulwise", kind: "past_memo", date: "2025-03-10", decision: "invested", section: "Summary", passage: "x", score: 1, reason: "Same Indian freight shippers." }];
+    expect(pastDealsList(i, ["S9"], new Map([[2, "S1"]]))).toBe("- **Haulwise** (invested, 2025-03-10): Same Indian freight shippers [S9][S1].");
+    i.pastDeals[0].reason = null;
+    expect(pastDealsList(i, ["S9"], new Map([[2, "S1"]]))).toBe("- **Haulwise** (invested, 2025-03-10): x [S9].");
   });
 
   it("writes with the main (Flash) model and stores the source list", async () => {
