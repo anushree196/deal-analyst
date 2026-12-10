@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
-import { applySwaps, citationPairs, swapHits } from "@/lib/evals/live";
+import { applySwaps, citationPairs, judgeCitations, setJudgeWait, swapHits } from "@/lib/evals/live";
+import { groqText, json, mockFetch, setupEnv } from "./helpers";
 import { DeckLabels, fieldCorrect, hasTerm, perDeckTable, precisionAt, resultsTable, scoreClaims, summarise, type DeckResult } from "@/lib/evals/metrics";
 
 describe("fieldCorrect", () => {
@@ -160,5 +161,34 @@ describe("readmeEvalBlock", () => {
     expect(out).toMatch(/Extraction accuracy \| 0% \(1 fields\) ❌ \| 100% \(1 fields\)/);
     expect(out).toContain("| Counterfactual bias (outcome changes) | not run | not run | 0 |");
     expect(out).toContain("Real decks scored: A.");
+  });
+});
+
+describe("citation judge", () => {
+  beforeEach(() => {
+    setupEnv();
+    setJudgeWait(async () => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stays on Groq through a rate limit instead of switching to another judge model", async () => {
+    let groqCalls = 0;
+    const { calls } = mockFetch([
+      [
+        "api.groq.com",
+        () => {
+          groqCalls++;
+          if (groqCalls === 1) return json({ error: { message: "rate limited" } }, 429);
+          return json(groqText(JSON.stringify({ results: [{ id: "C1", supported: true }, { id: "C2", supported: false }] })));
+        },
+      ],
+      ["generativelanguage", () => json({ error: { message: "should not be called" } }, 500)],
+    ]);
+    const r = await judgeCitations([
+      { sentence: "ARR is $480k [S1].", source: "ARR $480k" },
+      { sentence: "Churn is 2% [S2].", source: "Team slide" },
+    ]);
+    expect(r).toEqual([true, false]);
+    expect(calls.some((c) => c.url.includes("generativelanguage"))).toBe(false);
   });
 });

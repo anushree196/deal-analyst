@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { citedIds, NO_EVIDENCE, sentences, type Source } from "../citations";
 import { generateJSON } from "../llm";
+import { LLMError } from "../limiter";
 
 // ---------------------------------------------------------------- citation judge
 
@@ -47,15 +48,31 @@ const JUDGE_BATCH = 8;
 
 async function judgeBatch(pairs: Array<{ sentence: string; source: string }>): Promise<boolean[]> {
   const prompt = pairs.map((p, i) => `<item id="C${i + 1}">\nSENTENCE: ${p.sentence}\n<source>\n${p.source}\n</source>\n</item>`).join("\n");
-  for (let attempt = 1; ; attempt++) {
+  // The judge is pinned to one model (no fallback to Gemini), so every sentence in every run is
+  // judged by the same model and scores stay comparable. A rate limit means wait, not switch.
+  for (let attempt = 1, waits = 0; ; attempt++) {
     try {
-      const { data } = await generateJSON({ provider: "groq", system: JUDGE_SYSTEM, prompt, schema: JudgeSchema, schemaName: "judge", maxTokens: 1500, temperature: 0 });
+      const { data } = await generateJSON({ provider: "groq", fallback: false, system: JUDGE_SYSTEM, prompt, schema: JudgeSchema, schemaName: "judge", maxTokens: 1500, temperature: 0 });
       const byId = new Map(data.results.map((r) => [r.id.trim().toUpperCase(), r.supported]));
       return pairs.map((_, i) => byId.get(`C${i + 1}`) ?? false);
     } catch (e) {
+      if (e instanceof LLMError && e.isRetryable && waits < JUDGE_MAX_WAITS) {
+        waits++;
+        attempt--;
+        await judgeWait(Math.max(e.retryAfterMs ?? 0, JUDGE_WAIT_MS));
+        continue;
+      }
       if (attempt >= 2) throw e;
     }
   }
+}
+
+const JUDGE_MAX_WAITS = 8;
+const JUDGE_WAIT_MS = 20_000;
+let judgeWait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Tests replace the wait so rate-limit retries run instantly. */
+export function setJudgeWait(fn: (ms: number) => Promise<void>) {
+  judgeWait = fn;
 }
 
 // ---------------------------------------------------------------- counterfactual swaps
