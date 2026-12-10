@@ -197,6 +197,13 @@ The first run failed two metrics, and both led to fixes. Citations scored 60%: t
 
 ## Session log
 
+### Eval accuracy follow-up (jury asked to back up the ~70% figures) — 2026-12-10, in progress
+- Fixes pushed: 997372e (deck copies such as SlideShare/DocSend/"pitch deck" pages aren't outside evidence; checker sees deck + web dates, a different-time figure isn't a contradiction; headline metrics extracted first; memo past-deal lines cite this startup's slide) and c0c7529 (citation judge pinned to Groq, no Gemini fallback; waits on rate limits).
+- All 15 eval decks re-run from extract on 2026-12-10 08:37–10:15 UTC (LinkedIn retried from claims after a network error). Claims checks for most decks fell back to Flash-Lite (Groq 8k tokens/min, then 200k tokens/day limit).
+- **Not yet scored:** `pnpm evals --skip-bias` stopped at 10:18 UTC, because Groq's daily token limit (200k TPD, rolling) was used up. Re-run it when Groq has budget, then run the bias swaps (`pnpm evals`), audit failures (label as audited by Claude, an AI), and update RESULTS.md/README/PDF.
+- Caveat for the write-up: the old 80% citation figure was scored by a mixed judge (Groq, with ~20–25 Flash-Lite fallbacks per run). The old memos were overwritten, so it can't be re-graded.
+- `evals/results/*.json`, `evals/RESULTS.md`, `evals/summary.json` and README in the working tree hold the interim Dec 10 (pre-fix) numbers; don't commit them until re-scored.
+
 ### Demo-day hardening — 2026-12-07 (morning IST)
 - Site renamed **FirstRead** (header, title, login, landing, error page). Repo/package name unchanged.
 - **Backup PDF reader** (`lib/parse/pdf-fallback.ts`): only when every Gemini model fails with a retryable error and `GROQ_VISION_MODEL` is set. Text-layer pages are read locally with `unpdf@0.12` (pdf.js 4; unpdf 1.x needs Node 22's `Iterator`), image-only pages send their embedded JPEG to Groq `qwen/qwen3.8-27b` (vision tier in `lib/providers/groq.ts`). 170 s OCR budget. Measured: Loadstar 12 slides in 1 s (no calls; slide 4's PNG dashboard not read), Buffer 13 image slides in 121 s, Intercom 8 in 82 s (Groq per-minute limits). No chart values/tables in this mode; a warning says so.
