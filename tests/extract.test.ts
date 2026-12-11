@@ -267,6 +267,9 @@ describe("runExtract", () => {
     expect(other).toMatchObject({ verdict: null });
     // A small bare number can't tie a claim to a conflict.
     expect(deckConflict({ text: "We have 6 TMS integrations", slide: 11, quote: "6 TMS" }, { ...checkExtraction(raw({ runway_months: field({ value_text: "6", value: 6, slide: 11, quote: "6", other_mentions: [{ value_text: "9", slide: 6, quote: "9" }] }) }), deck).fields })).toBeNull();
+    // "from 200 to 55,000 users" states both values: a history, not a disagreement.
+    const history = raw({ customers: field({ value_text: "55,000", value: 55000, slide: 6, quote: "55,000 users, growing 40% per month", other_mentions: [{ value_text: "200", slide: 11, quote: "took Buffer from 200 to 55,000 users" }] }) });
+    expect(deckConflict({ text: "Buffer has 55,000 users growing 40% per month.", slide: 6, quote: "55,000 users, growing 40% per month" }, { ...checkExtraction(history, deck).fields })).toBeNull();
   });
 
   it("saves a runway gap as a contradicted claim with all three slides as evidence", async () => {

@@ -45,7 +45,16 @@ function conflictPairs(f: CheckedField): Array<{ main: Field["other_mentions"][n
   return f.other_mentions
     .filter((m) => !m.value_text.includes(IMPLIED_RUNWAY))
     .filter((m) => differs(f.value ?? parseNumber(f.value_text) ?? NaN, parseNumber(m.value_text) ?? NaN) && !differentPeriods(f.quote, m.quote) && !oneSeries(f, m))
+    // "took Buffer from 200 to 55,000 users": a quote that states both values is a history, not a disagreement.
+    .filter((m) => !(statesValue(m.quote, main.value_text) || statesValue(main.quote, m.value_text)))
     .map((other) => ({ main, other }));
+}
+
+/** The quote contains every digit group of the value (e.g. "55,000" in "from 200 to 55,000 users"). Pure. */
+function statesValue(quote: string, value: string): boolean {
+  const g = digitGroups(value);
+  const inQuote = new Set(digitGroups(quote));
+  return g.length > 0 && g.every((x) => inQuote.has(x));
 }
 
 /**

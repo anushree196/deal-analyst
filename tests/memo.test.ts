@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryCacheStore, setCacheStore } from "@/lib/cache";
 import { citedIds, dropUnknownCitations, sentences, splitCitations, uncitedSentences, validateCitations } from "@/lib/citations";
-import { checkClaims, enforceRules, publicFactScore } from "@/lib/pipeline/claims";
+import { checkClaims, dateFromUrl, enforceRules, publicFactScore } from "@/lib/pipeline/claims";
 import { isDeckCopy } from "@/lib/pipeline/research";
 import { CLAIMS_SYSTEM } from "@/lib/prompts/claims";
 import { assembleMemo, buildRegistry, NO_REASON, pastDealsList, writeMemo, type MemoInputs } from "@/lib/pipeline/memo";
@@ -171,6 +171,13 @@ describe("checkClaims", () => {
     expect(prompt).toContain("2014-09-30");
     expect(prompt).toContain("Deck dated: 2014-10-01");
     expect(CLAIMS_SYSTEM).toMatch(/different date or period does not contradict/);
+  });
+
+  it("reads a date from a news-style URL", () => {
+    expect(dateFromUrl("https://techcrunch.com/2010/09/14/twitter-seeing-90-million-tweets-per-day")).toBe("2010-09-14");
+    expect(dateFromUrl("https://blog.example.com/2012/03/launch")).toBe("2012-03");
+    expect(dateFromUrl("https://example.com/products/2010")).toBeNull();
+    expect(dateFromUrl(null)).toBeNull();
   });
 
   it("recognises copies of a pitch deck", () => {

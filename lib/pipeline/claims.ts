@@ -83,7 +83,13 @@ function toEvidence(p: Passage): EvidenceItem {
   const m = p.metadata as { title?: string; url?: string; published?: string | null };
   return p.kind === "deck"
     ? { kind: "slide", title: `Slide ${p.slideNumber}${p.section ? `: ${p.section}` : ""}`, slide: p.slideNumber, text: p.text.slice(0, PASSAGE_CHARS) }
-    : { kind: p.kind, title: m.title ?? "Web page", url: m.url ?? null, date: m.published ?? null, text: p.text.slice(0, PASSAGE_CHARS) };
+    : { kind: p.kind, title: m.title ?? "Web page", url: m.url ?? null, date: m.published ?? dateFromUrl(m.url), text: p.text.slice(0, PASSAGE_CHARS) };
+}
+
+/** A date in a news-style URL ("/2010/09/14/…" → "2010-09-14", "/2010/09/" → "2010-09"), so an undated page still shows its age. Pure. */
+export function dateFromUrl(url: string | null | undefined): string | null {
+  const m = url?.match(/\/((?:19|20)\d{2})\/(0[1-9]|1[0-2])(?:\/(0[1-9]|[12]\d|3[01]))?\//);
+  return m ? [m[1], m[2], m[3]].filter(Boolean).join("-") : null;
 }
 
 /** Apply the evidence rules to a model verdict. Pure. */
